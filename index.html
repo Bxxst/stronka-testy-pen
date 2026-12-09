@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Testy penetracyjne – nauka 60 pytań</title>
+<style>
+  :root{
+    --bg:#0f1419; --panel:#171e26; --panel2:#1e2731; --line:#2b3642;
+    --txt:#e6edf3; --mut:#8b98a5; --acc:#4da3ff;
+    --ok:#2ea043; --okbg:#12301b; --bad:#e5534b; --badbg:#3a1615; --miss:#d29922; --missbg:#33270c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+  header{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  h1{font-size:17px;margin:0 12px 0 0}
+  button,select{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+  button:hover{border-color:var(--acc)}
+  button.pri{background:var(--acc);border-color:var(--acc);color:#04111f;font-weight:600}
+  button.on{background:var(--acc);color:#04111f;border-color:var(--acc)}
+  .chip{padding:3px 10px;font-size:13px;border-radius:999px}
+  label.tg{font-size:13px;color:var(--mut);display:flex;gap:5px;align-items:center;cursor:pointer}
+  .stats{font-size:13px;color:var(--mut);margin-left:auto}
+  .bar{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;margin-top:8px;display:flex}
+  .bar i{display:block;height:100%}
+  main{max-width:980px;margin:0 auto;padding:16px}
+  .dots{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:14px}
+  .dot{width:46px;font-size:10px;text-align:center;padding:3px 0;border-radius:4px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;color:var(--mut)}
+  .dot.ok{background:var(--okbg);border-color:var(--ok);color:#7ee787}
+  .dot.bad{background:var(--badbg);border-color:var(--bad);color:#ffa198}
+  .dot.cur{outline:2px solid var(--acc)}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .meta{display:flex;gap:8px;font-size:12px;color:var(--mut);margin-bottom:6px;flex-wrap:wrap}
+  .tag{border:1px solid var(--line);border-radius:4px;padding:1px 7px}
+  .q{font-size:20px;font-weight:600;margin:4px 0 4px}
+  .hint{font-size:12px;color:var(--mut);margin-bottom:12px}
+  .opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;background:var(--panel2)}
+  .opt:hover{border-color:var(--acc)}
+  .opt input{margin-top:4px;transform:scale(1.2)}
+  .opt .k{font-size:11px;color:var(--mut);min-width:14px;margin-top:3px}
+  .opt.ok{background:var(--okbg);border-color:var(--ok)}
+  .opt.bad{background:var(--badbg);border-color:var(--bad)}
+  .opt.miss{background:var(--missbg);border-color:var(--miss)}
+  .opt .why{font-size:11px;font-weight:700;margin-left:auto;white-space:nowrap;padding-left:8px}
+  .actions{display:flex;gap:8px;margin:12px 0 4px;flex-wrap:wrap}
+  .verdict{font-weight:700;padding:8px 12px;border-radius:6px;margin-top:10px}
+  .verdict.ok{background:var(--okbg);color:#7ee787}.verdict.bad{background:var(--badbg);color:#ffa198}
+  .answer{margin-top:10px;padding:12px 14px;border-left:3px solid var(--acc);background:var(--panel2);border-radius:0 6px 6px 0}
+  .answer b{color:var(--acc)}
+  h3{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;display:flex;align-items:center;gap:10px}
+  h3 button{font-size:12px;padding:2px 10px;text-transform:none;letter-spacing:0}
+  .blk{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden;position:relative}
+  .blk .hd{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--panel2);font-size:12px}
+  .plat{font-weight:700;padding:1px 8px;border-radius:4px;font-size:11px;color:#04111f}
+  .p-linux{background:#f0b429}.p-win{background:#4da3ff}.p-cisco{background:#3ccfcf}.p-azure{background:#8c7bff}
+  .p-web{background:#ff8fab}.p-ad{background:#7ee787}.p-other{background:#aab4be}
+  .blk .hd button{margin-left:auto;font-size:11px;padding:1px 8px}
+  pre{margin:0;padding:10px 12px;font:13px/1.45 Consolas,Menlo,monospace;white-space:pre-wrap;word-break:break-word;background:#0b1015}
+  pre .c{color:#6e7f8f}
+  .hidden pre{filter:blur(6px);user-select:none}
+  .hidden::after{content:"kliknij, aby odsłonić";position:absolute;inset:30px 0 0 0;display:flex;align-items:center;justify-content:center;color:var(--txt);font-size:13px;font-weight:600;cursor:pointer}
+  .kbd{font-size:12px;color:var(--mut);margin-top:16px}
+  .kbd code{background:var(--panel2);border:1px solid var(--line);border-radius:3px;padding:0 5px}
+  /* ściąga */
+  .cs{margin-bottom:18px}
+  .cs .q{font-size:17px}
+  .cs ol{margin:6px 0 10px 18px;padding:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:760px){.grid2{grid-template-columns:1fr}.dot{width:40px}}
+  .empty{padding:40px;text-align:center;color:var(--mut)}
+  /* wpisywanie komend */
+  .hint code,.fb code{background:#0b1015;border:1px solid var(--line);border-radius:3px;padding:0 4px;font:12px Consolas,Menlo,monospace}
+  .tsec{border:1px solid var(--line);border-radius:8px;padding:8px 12px 4px;margin-bottom:10px;background:#131a21}
+  .tsh{font-weight:700;font-size:13px;color:var(--mut);margin-bottom:4px}
+  .tblk{margin:8px 0 4px}
+  .tl{margin-bottom:6px}
+  .trow{display:flex;gap:6px;align-items:center}
+  input.cmd{flex:1;min-width:0;font:13px Consolas,Menlo,monospace;color:var(--txt);background:#0b1015;border:1px solid var(--line);border-radius:6px;padding:7px 9px;outline:none}
+  input.cmd:focus{border-color:var(--acc)}
+  .tl.ok input.cmd{border-color:var(--ok);background:var(--okbg)}
+  .tl.almost input.cmd{border-color:var(--miss);background:var(--missbg)}
+  .tl.bad input.cmd{border-color:var(--bad);background:var(--badbg)}
+  .hb{padding:4px 10px;font-size:13px}
+  .st{width:22px;text-align:center}
+  .fb{font-size:12px;margin:3px 0 0 2px}
+  .fb .good{color:#7ee787}.fb .almost{color:#e3b341}.fb .mut{color:var(--mut);margin-top:2px}
+  .diff{font:12px Consolas,Menlo,monospace;word-break:break-word}
+  .tg-ok{color:#7ee787}.tg-bad{color:#ffa198;text-decoration:line-through}.tg-gap{color:#e3b341;font-weight:700}
+  .hint2{margin-top:3px;color:var(--txt)}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>🛡️ Nauka: testy bezpieczeństwa</h1>
+    <button id="mQuiz" class="on">Quiz</button>
+    <button id="mSheet">Ściąga (wszystko)</button>
+    <span class="stats" id="stats"></span>
+  </div>
+  <div class="row" style="margin-top:8px" id="areas"></div>
+  <div class="row" style="margin-top:8px">
+    <select id="fLevel"><option value="">Każdy poziom</option><option>Podstawowy</option><option>Średni</option><option>Zaawansowany</option></select>
+    <select id="fStatus"><option value="">Wszystkie pytania</option><option value="new">Nieprzerobione</option><option value="bad">Tylko błędne</option><option value="notok">Nieprzerobione + błędne</option><option value="ok">Tylko poprawne</option></select>
+    <label class="tg"><input type="checkbox" id="oRand"> losowa kolejność</label>
+    <label class="tg"><input type="checkbox" id="oShow"> komendy zawsze odkryte</label>
+    <button id="reset" style="margin-left:auto;font-size:13px">Resetuj postęp</button>
+  </div>
+  <div class="bar" id="bar"></div>
+</header>
+<main id="main"></main>
+
+<script>
+// Dane: 60 pytań. ok = zdania poprawne (z odpowiedzi), bad = dystraktory (błędne).
+// cfg/test: bloki "[Platforma] komenda" – każda linia zaczynająca się od [..] rozpoczyna nowy blok.
+const R = String.raw;
+const QUESTIONS = [];
+function Q(id, area, level, q, ok, bad, cfg, test) {
+  QUESTIONS.push({ id, area, level, q, ok, bad, cfg, test });
+}
+
+/* ======================= SIEĆ ======================= */
+Q("NET-01","Sieć","Podstawowy","Czym jest segmentacja sieci i po co ją testujemy?",
+["Segmentacja dzieli sieć na strefy (VLAN/podsieci) o różnym poziomie zaufania, np. użytkownicy, serwery, DMZ, zarządzanie.",
+ "Ogranicza ruch lateralny atakującego po przejęciu jednego hosta.",
+ "Test polega na sprawdzeniu, czy z danej strefy osiągalne są tylko porty dozwolone w macierzy ruchu."],
+["Segmentacja polega na umieszczeniu wszystkich hostów w jednej płaskiej podsieci, aby uprościć routing i monitoring.",
+ "Głównym celem segmentacji jest zwiększenie przepustowości sieci, a nie ograniczenie ruchu lateralnego.",
+ "Test segmentacji polega na sprawdzeniu, czy z każdej strefy osiągalne są wszystkie porty serwerów."],
+R`[Cisco] vlan 10
+ name USERS
+interface Gi0/1
+ switchport access vlan 10
+[Cisco ACL] ip access-list extended USERS-TO-SRV
+ permit tcp 10.10.0.0 0.0.255.255 host 10.20.0.5 eq 443
+ deny ip any any log`,
+R`[Linux / Kali – z VLAN USERS] nmap -Pn -sS -p- 10.20.0.0/24
+# porównać wynik z macierzą ruchu`);
+
+Q("NET-02","Sieć","Podstawowy","Co oznacza zasada 'default deny' na firewallu?",
+["Domyślnie cały ruch jest blokowany, a dozwolony jest tylko jawnie zdefiniowany w regułach.",
+ "Zmniejsza to powierzchnię ataku i wymusza dokumentowanie każdego przepływu.",
+ "Ostatnia reguła polityki powinna być 'deny any any' z logowaniem."],
+["Domyślnie cały ruch jest dozwolony, a blokuje się tylko znane złośliwe adresy i porty.",
+ "Ostatnią regułą polityki powinno być 'permit any any', aby nie blokować nieudokumentowanych usług.",
+ "Default deny dotyczy wyłącznie ruchu wychodzącego; ruchu przychodzącego nie trzeba filtrować."],
+R`[Linux] iptables -P INPUT DROP
+iptables -A INPUT -m state --state ESTABLISHED,RELATED -j ACCEPT
+iptables -A INPUT -p tcp --dport 22 -s 10.99.0.0/24 -j ACCEPT
+[Windows] Set-NetFirewallProfile -All -Enabled True -DefaultInboundAction Block`,
+R`[Linux / Kali – z nieautoryzowanej podsieci] nmap -sS -p- <host>
+# oczekiwane: wszystkie porty 'filtered'`);
+
+Q("NET-03","Sieć","Średni","Jak chronić port przełącznika przed nieautoryzowanym urządzeniem?",
+["Stosuje się 802.1X (uwierzytelnienie urządzenia przez RADIUS/NPS) lub co najmniej port-security z limitem adresów MAC.",
+ "Nieużywane porty wyłącza się i przypisuje do martwego VLAN.",
+ "Test polega na podłączeniu laptopa testowego i sprawdzeniu, czy otrzyma dostęp do sieci produkcyjnej."],
+["Wystarczy ukryć SSID i wyłączyć CDP, aby nieautoryzowane urządzenie nie uzyskało dostępu do portu.",
+ "Nieużywane porty pozostawia się włączone w VLAN produkcyjnym, by przyspieszyć podłączanie nowych urządzeń.",
+ "802.1X uwierzytelnia urządzenie wyłącznie na podstawie adresu IP przydzielonego przez DHCP."],
+R`[Cisco] aaa new-model
+dot1x system-auth-control
+interface Gi0/5
+ authentication port-control auto
+ dot1x pae authenticator
+ switchport port-security maximum 1
+ switchport port-security violation restrict`,
+R`[Test fizyczny] Podłączenie hosta bez certyfikatu:
+- brak adresu DHCP w VLAN prod
+- w logu RADIUS: Access-Reject`);
+
+Q("NET-04","Sieć","Średni","Czym jest ARP spoofing i jak mu zapobiec?",
+["Atakujący wysyła fałszywe odpowiedzi ARP, podszywając się pod bramę i przechwytując ruch (MITM).",
+ "Ochroną jest DHCP Snooping w połączeniu z Dynamic ARP Inspection na przełącznikach.",
+ "Dodatkowo szyfrowanie protokołów (TLS, SMB signing) sprawia, że przechwycony ruch jest bezużyteczny."],
+["ARP spoofing polega na przejęciu rekordu DNS domeny i przekierowaniu ruchu na serwer atakującego.",
+ "Skuteczną ochroną jest wyłączenie DHCP Snooping, ponieważ generuje on fałszywe wpisy ARP.",
+ "Szyfrowanie protokołów nie ma znaczenia, bo przechwycony ruch TLS zawsze da się odczytać."],
+R`[Cisco] ip dhcp snooping
+ip dhcp snooping vlan 10
+ip arp inspection vlan 10
+interface Gi0/24
+ ip dhcp snooping trust
+ ip arp inspection trust`,
+R`[Lab izolowany] Próba MITM z hosta testowego
+# oczekiwane: pakiety odrzucone, wpis DAI w logu`);
+
+Q("NET-05","Sieć","Podstawowy","Dlaczego interfejsy zarządzania urządzeń sieciowych wydziela się do osobnej sieci?",
+["Panel zarządzania (SSH, HTTPS, SNMP) daje pełną kontrolę nad urządzeniem i jest priorytetowym celem atakującego.",
+ "Osobny VLAN/OOB z dostępem tylko z jump hosta ogranicza ekspozycję.",
+ "Telnet, HTTP i SNMP v1/v2c wyłącza się na rzecz SSHv2, HTTPS i SNMPv3."],
+["Panel zarządzania udostępnia się w VLAN użytkowników, aby administratorzy mieli do niego łatwy dostęp.",
+ "Zaleca się Telnet i SNMP v2c, ponieważ są lżejsze i szybsze niż SSHv2 i SNMPv3.",
+ "Interfejs zarządzania (HTTP) powinien być dostępny z Internetu na wypadek awarii VPN."],
+R`[Cisco] no ip http server
+ip http secure-server
+ip ssh version 2
+line vty 0 4
+ transport input ssh
+ access-class MGMT-ONLY in
+snmp-server group ADM v3 priv
+snmp-server user mon ADM v3 auth sha <P> priv aes 128 <P>`,
+R`[Linux / Kali – z VLAN użytkowników] nmap -sS -sU -p T:22,23,80,443,U:161 <mgmt-ip>
+# oczekiwane: filtered`);
+
+Q("NET-06","Sieć","Średni","Co sprawdzamy w konfiguracji Wi-Fi korporacyjnego?",
+["Sprawdzamy tryb WPA2/WPA3-Enterprise z EAP-TLS zamiast współdzielonego hasła PSK.",
+ "Sieć gościnna musi być odizolowana od LAN (client isolation, osobny VLAN).",
+ "Weryfikujemy także obecność fałszywych AP (rogue AP) i wyłączenie WPS."],
+["Najlepszą praktyką dla Wi-Fi korporacyjnego jest WPA2-Personal ze wspólnym hasłem PSK znanym wszystkim pracownikom.",
+ "Sieć gościnna powinna być w tym samym VLAN co LAN, aby goście mieli dostęp do drukarek i serwerów.",
+ "WPS powinien być włączony, ponieważ upraszcza bezpieczne podłączanie urządzeń."],
+R`[Kontroler Wi-Fi – SSID CORP] WPA3-Enterprise, EAP-TLS, 802.11w (PMF) = required
+[Kontroler Wi-Fi – SSID GUEST] VLAN 99, ACL deny 10.0.0.0/8, client isolation = on
+WPS = disabled`,
+R`[Przegląd radiowy] Pasywny przegląd SSID (brak WEP/TKIP)
+[Z sieci GUEST] ping / nmap do 10.0.0.0/8 = brak odpowiedzi`);
+
+Q("NET-07","Sieć","Średni","Do czego służy IDS/IPS w testach bezpieczeństwa sieci?",
+["IDS wykrywa i alarmuje o podejrzanym ruchu, a IPS dodatkowo blokuje go w czasie rzeczywistym.",
+ "W testach weryfikujemy, czy skanowanie i znane techniki ataku generują alerty w SIEM.",
+ "Brak alertu podczas autoryzowanego testu to luka w detekcji, a nie sukces testera."],
+["IDS automatycznie blokuje ruch, a IPS jedynie generuje alerty bez ingerencji w ruch.",
+ "Brak alertu podczas autoryzowanego testu oznacza sukces testera i nie wymaga działań.",
+ "IDS/IPS zastępuje firewall, więc reguły filtrowania można wtedy usunąć."],
+R`[Linux – Suricata] /etc/suricata/suricata.yaml -> HOME_NET: "[10.0.0.0/8]"
+suricata-update
+systemctl enable --now suricata
+[Linux – tryb IPS] iptables -I FORWARD -j NFQUEUE
+suricata -q 0`,
+R`[Linux / Kali] nmap -sS -T4 <cel>
+[Linux – Suricata] sprawdzić /var/log/suricata/fast.log
+[Azure – Sentinel] sprawdzić alert w Microsoft Sentinel`);
+
+/* ======================= SERWERY ======================= */
+Q("SRV-01","Serwery","Podstawowy","Czym jest hardening serwera?",
+["Hardening to zmniejszenie powierzchni ataku przez usunięcie zbędnych ról, usług, kont i otwartych portów.",
+ "Stosuje się uznane baseline'y, np. CIS Benchmark lub Microsoft Security Baseline.",
+ "Efekt mierzy się skanem zgodności wykonanym przed i po zmianach."],
+["Hardening polega na instalacji wszystkich dostępnych ról, aby serwer był gotowy na każde zastosowanie.",
+ "Baseline'y CIS i Microsoft dotyczą tylko stacji roboczych, więc hardening serwera robi się bez wzorca.",
+ "Efekt hardeningu mierzy się wyłącznie liczbą zainstalowanych programów antywirusowych."],
+R`[Windows] Security Compliance Toolkit -> LGPO.exe /g .\GPOs   (baseline WS2022/2025)
+[Linux – Debian/Ubuntu] apt install lynis
+[Linux – RHEL] dnf install openscap-scanner scap-security-guide`,
+R`[Windows] PolicyAnalyzer.exe   (porównanie z baseline)
+[Linux] lynis audit system   -> Hardening index`);
+
+Q("SRV-02","Serwery","Podstawowy","Dlaczego zarządzanie poprawkami jest krytyczne?",
+["Większość skutecznych włamań wykorzystuje znane podatności (CVE), dla których istnieje już poprawka.",
+ "Proces patch managementu musi mieć SLA, np. krytyczne w 7–14 dni, oraz środowisko testowe.",
+ "Skan podatności weryfikuje, czy poprawki zostały faktycznie zainstalowane."],
+["Większość włamań wykorzystuje podatności 0-day, więc instalowanie poprawek ma marginalne znaczenie.",
+ "Poprawki krytyczne instaluje się raz w roku, bez testów, bezpośrednio na produkcji.",
+ "Samo zatwierdzenie poprawki w WSUS gwarantuje jej instalację, więc skan podatności jest zbędny."],
+R`[Windows] WSUS / Azure Update Manager
+GPO 'Configure Automatic Updates' = 4
+[Linux – RHEL] dnf install dnf-automatic
+systemctl enable --now dnf-automatic.timer   (apply_updates=yes)
+[Linux – Debian/Ubuntu] apt install unattended-upgrades`,
+R`[Windows] Get-HotFix | Sort InstalledOn -Desc | Select -First 5
+[Linux – RHEL] dnf updateinfo list security
+[Skaner] skan Defender VM / OpenVAS`);
+
+Q("SRV-03","Serwery","Podstawowy","Co to jest zasada najmniejszych uprawnień (least privilege) na serwerze?",
+["Każde konto i usługa ma tylko te uprawnienia, które są niezbędne do pracy.",
+ "Usługi nie powinny działać jako SYSTEM/root ani Domain Admin, lecz jako dedykowane konta (gMSA, użytkownik systemowy).",
+ "Test polega na przeglądzie członkostwa w grupach administracyjnych i kont usług."],
+["Usługi powinny działać jako SYSTEM/root lub Domain Admin, aby uniknąć problemów z uprawnieniami.",
+ "Least privilege oznacza nadanie wszystkim administratorom pełnych uprawnień do wszystkich serwerów.",
+ "Konta usług powinny być członkami grupy Administrators, aby mogły się samodzielnie aktualizować."],
+R`[Windows – AD] New-ADServiceAccount -Name svcApp -DNSHostName svcApp.contoso.local -PrincipalsAllowedToRetrieveManagedPassword 'SRV-APP$'
+[Linux] useradd -r -s /sbin/nologin appsvc
+[Linux – systemd unit] User=appsvc
+NoNewPrivileges=yes`,
+R`[Windows] Get-LocalGroupMember Administrators
+Get-CimInstance Win32_Service | select Name,StartName
+[Linux] ps -eo user,comm | sort -u`);
+
+Q("SRV-04","Serwery","Podstawowy","Po co szyfrować dyski serwerów?",
+["Szyfrowanie chroni dane przed odczytem przy kradzieży dysku, kopii VM lub backupu.",
+ "W Windows stosuje się BitLocker z TPM, w Linux LUKS/dm-crypt.",
+ "Klucze odzyskiwania muszą być przechowywane w bezpiecznym miejscu, np. AD/Entra ID lub Key Vault."],
+["Szyfrowanie dysku chroni przed atakami sieciowymi na działający serwer, np. SQL Injection.",
+ "W Windows do szyfrowania dysków używa się LUKS, a w Linux BitLocker.",
+ "Klucze odzyskiwania najlepiej przechowywać na tym samym zaszyfrowanym dysku."],
+R`[Windows] Enable-BitLocker -MountPoint C: -EncryptionMethod XtsAes256 -TpmProtector
+Add-BitLockerKeyProtector -RecoveryPasswordProtector
+[Linux] cryptsetup luksFormat --type luks2 /dev/sdb
+cryptsetup open /dev/sdb data`,
+R`[Windows] manage-bde -status
+[Linux] lsblk -f
+cryptsetup status data`);
+
+Q("SRV-05","Serwery","Średni","Jak zabezpieczyć zdalny dostęp administracyjny do serwerów?",
+["Dostęp administracyjny realizuje się tylko z dedykowanych stacji (PAW/SAW) lub jump hosta, z MFA.",
+ "RDP/SSH nie mogą być wystawione do Internetu, a dostęp powinien być czasowy (JIT).",
+ "Logowanie sesji administracyjnych umożliwia późniejszą analizę incydentu."],
+["RDP/SSH wystawia się do Internetu, aby administratorzy mogli pracować zdalnie bez VPN.",
+ "Dostęp administracyjny powinien być stały i nieograniczony czasowo, a MFA jest opcjonalne.",
+ "Sesji administracyjnych nie loguje się, aby chronić prywatność administratorów."],
+R`[Azure] Defender for Cloud -> Just-in-time VM access; Azure Bastion
+[Windows – GPO] 'Allow log on through Remote Desktop Services' = grupa T1-Admins
+[Linux – /etc/ssh/sshd_config] AllowGroups sshadmins`,
+R`[Linux / Kali] nmap -p 3389,22 <publiczne-IP>   # = filtered
+[Windows – Event Log] Event 4624 LogonType 10 tylko z IP jump hosta`);
+
+Q("SRV-06","Serwery","Podstawowy","Dlaczego kopie zapasowe są elementem bezpieczeństwa?",
+["Backup jest ostatnią linią obrony przed ransomware i błędami ludzkimi.",
+ "Kopie muszą być odizolowane (offline/immutable), szyfrowane i regularnie testowane odtworzeniem.",
+ "Zasada 3-2-1 oznacza 3 kopie, 2 nośniki, 1 kopię poza lokalizacją."],
+["Kopie zapasowe przechowuje się na tym samym serwerze, aby skrócić czas odtwarzania.",
+ "Zasada 3-2-1 oznacza 3 nośniki, 2 lokalizacje i 1 kopię dziennie.",
+ "Testowanie odtwarzania nie jest potrzebne, jeśli zadanie backupu kończy się statusem Success."],
+R`[Azure Backup] Recovery Services vault -> Immutability = Locked
+Soft delete = Always-on
+MUA (Resource Guard)
+[Linux] restic / borg z repozytorium append-only`,
+R`[Procedura] Kwartalny test odtworzenia pliku i całej VM
+weryfikacja, że konto admina serwera nie może usunąć kopii`);
+
+Q("SRV-07","Serwery","Średni","Co to jest centralne logowanie i dlaczego jest wymagane?",
+["Logi z serwerów wysyła się do centralnego systemu (SIEM), aby atakujący nie mógł ich łatwo usunąć lokalnie.",
+ "Umożliwia to korelację zdarzeń z wielu źródeł i wykrywanie ataków.",
+ "Retencja powinna wynikać z regulacji, np. 12–24 miesiące."],
+["Logi przechowuje się wyłącznie lokalnie na serwerze, bo wysyłanie ich do SIEM zwiększa ryzyko wycieku.",
+ "Retencja logów powinna wynosić maksymalnie 7 dni, aby oszczędzać miejsce.",
+ "Centralne logowanie służy głównie do monitorowania wydajności, a nie wykrywania ataków."],
+R`[Windows / Azure] Azure Monitor Agent + Data Collection Rule (Security Events: Common) -> Log Analytics / Sentinel
+[Linux – rsyslog] *.* @@siem.contoso.local:514
+(lub AMA z DCR Syslog)`,
+R`[Azure – KQL] SecurityEvent | where Computer == 'SRV01' | take 10
+[Linux] logger test-siem   # i weryfikacja w tabeli Syslog`);
+
+/* ======================= APLIKACJE ======================= */
+Q("APP-01","Aplikacje","Podstawowy","Co to jest OWASP Top 10?",
+["To lista dziesięciu najczęstszych i najgroźniejszych kategorii podatności aplikacji webowych, publikowana przez OWASP.",
+ "Obejmuje m.in. Broken Access Control, Injection, Cryptographic Failures i Security Misconfiguration.",
+ "Stanowi punkt wyjścia do testów, a szczegółową metodykę daje OWASP WSTG i ASVS."],
+["OWASP Top 10 to lista dziesięciu najpopularniejszych frameworków webowych.",
+ "OWASP Top 10 jest publikowana przez Microsoft i obejmuje tylko podatności systemu Windows.",
+ "OWASP Top 10 jest kompletną metodyką testów, więc WSTG i ASVS są zbędne."],
+R`[CI/CD] SAST: CodeQL / GitHub Advanced Security
+SCA: Dependabot
+DAST: OWASP ZAP baseline scan na każdym PR`,
+R`[Docker] docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t https://app-test.contoso.local`);
+
+Q("APP-02","Aplikacje","Średni","Jak zapobiega się SQL Injection?",
+["SQL Injection polega na wstrzyknięciu kodu SQL przez niefiltrowane dane wejściowe użytkownika.",
+ "Podstawową ochroną są zapytania parametryzowane (prepared statements) lub ORM, a nie sklejanie stringów.",
+ "Dodatkowo konto bazy danych aplikacji ma minimalne uprawnienia, a WAF stanowi warstwę uzupełniającą."],
+["Główną ochroną przed SQL Injection jest WAF, który w pełni zastępuje poprawny kod.",
+ "Najbezpieczniej sklejać zapytania SQL ze stringów, usuwając wcześniej apostrofy z danych.",
+ "Konto bazy danych aplikacji powinno mieć uprawnienia sysadmin/db_owner dla wygody."],
+R`[C#] cmd.CommandText = "SELECT * FROM Users WHERE Id=@id";
+cmd.Parameters.AddWithValue("@id", id);
+[Python] cur.execute("SELECT * FROM users WHERE id=%s", (uid,))`,
+R`[Linux / Kali – środowisko testowe, za zgodą] sqlmap -u 'https://app-test/item?id=1' --batch --level 2
+[Code review] przegląd kodu pod kątem konkatenacji SQL`);
+
+Q("APP-03","Aplikacje","Średni","Czym jest XSS i jak się przed nim bronić?",
+["Cross-Site Scripting to wstrzyknięcie złośliwego JavaScriptu wykonywanego w przeglądarce innego użytkownika.",
+ "Ochrona to kodowanie danych wyjściowych zależnie od kontekstu (HTML, atrybut, JS) oraz nagłówek Content-Security-Policy.",
+ "Ciasteczka sesyjne powinny mieć flagi HttpOnly i Secure, aby XSS nie przejął sesji."],
+["XSS to wstrzyknięcie kodu SQL wykonywanego po stronie serwera bazy danych.",
+ "Ciasteczka sesyjne powinny być dostępne z JavaScript (bez HttpOnly), aby aplikacja mogła je odczytać.",
+ "Wystarczy filtrować dane wejściowe w przeglądarce (JavaScript), a kodowanie wyjścia jest zbędne."],
+R`[Nagłówki HTTP] Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'
+Set-Cookie: session=...; HttpOnly; Secure; SameSite=Strict`,
+R`[Linux] curl -sI https://app-test | grep -i -E 'content-security|set-cookie'
+[ZAP] active scan (reguły XSS)`);
+
+Q("APP-04","Aplikacje","Średni","Na czym polega Broken Access Control (IDOR)?",
+["Aplikacja nie sprawdza po stronie serwera, czy użytkownik ma prawo do danego zasobu, np. zmiana /invoice/1001 na /invoice/1002 ujawnia cudzą fakturę.",
+ "To kategoria nr 1 w OWASP Top 10 2021.",
+ "Autoryzację trzeba wymuszać na serwerze dla każdego żądania, a nie tylko ukrywać przyciski w UI."],
+["Wystarczy ukryć przyciski i linki w UI, aby użytkownik nie uzyskał dostępu do cudzych zasobów.",
+ "Broken Access Control to kategoria nr 10 w OWASP Top 10 2021 i rzadko występuje.",
+ "Autoryzację sprawdza się tylko przy logowaniu, a kolejne żądania nie wymagają weryfikacji uprawnień."],
+R`[ASP.NET Core] [Authorize(Policy="InvoiceOwner")]
++ AuthorizationHandler sprawdzający invoice.OwnerId == User.Id
+[Warstwa dodatkowa] Użycie nieprzewidywalnych identyfikatorów (GUID) jako warstwa dodatkowa`,
+R`[Burp Repeater] Dwa konta testowe A i B: żądanie zasobu A tokenem B
+# oczekiwane: HTTP 403`);
+
+Q("APP-05","Aplikacje","Podstawowy","Jakie nagłówki bezpieczeństwa HTTP powinna wysyłać aplikacja?",
+["Kluczowe nagłówki to Strict-Transport-Security, Content-Security-Policy, X-Content-Type-Options i X-Frame-Options (lub frame-ancestors).",
+ "Należy usunąć nagłówki ujawniające wersję serwera, np. Server i X-Powered-By.",
+ "Nagłówki ograniczają ataki typu clickjacking, MIME sniffing i downgrade do HTTP."],
+["Nagłówki Server i X-Powered-By z pełną wersją należy zawsze wysyłać, aby ułatwić diagnostykę.",
+ "Strict-Transport-Security wymusza połączenia HTTP zamiast HTTPS dla zgodności.",
+ "Nagłówek X-Frame-Options chroni przed SQL Injection."],
+R`[Windows – IIS web.config] <customHeaders>
+  <add name="Strict-Transport-Security" value="max-age=31536000; includeSubDomains"/>
+  <add name="X-Content-Type-Options" value="nosniff"/>
+  <remove name="X-Powered-By"/>
+</customHeaders>
+[Linux – Nginx] add_header X-Frame-Options DENY always;
+server_tokens off;`,
+R`[Linux] curl -sI https://app-test
+[Online] securityheaders.com (dla aplikacji publicznych)`);
+
+Q("APP-06","Aplikacje","Średni","Jak bezpiecznie przechowywać sekrety aplikacji?",
+["Hasła, klucze API i connection stringi nie mogą być w kodzie ani w repozytorium Git.",
+ "Przechowuje się je w sejfie (Azure Key Vault, HashiCorp Vault), a aplikacja pobiera je przez Managed Identity.",
+ "Repozytoria skanuje się pod kątem wycieku sekretów, a wykryte sekrety natychmiast rotuje."],
+["Hasła i connection stringi najlepiej przechowywać w pliku appsettings.json w repozytorium Git.",
+ "Wykryty w repozytorium sekret wystarczy usunąć w nowym commicie — rotacja nie jest potrzebna.",
+ "Managed Identity wymaga zapisania hasła do Key Vault w kodzie aplikacji."],
+R`[Azure CLI] az keyvault secret set --vault-name kv-app --name DbPass --value <P>
+[Azure – App Service] @Microsoft.KeyVault(SecretUri=https://kv-app.vault.azure.net/secrets/DbPass/)
+[Azure – Managed Identity] az webapp identity assign
++ RBAC 'Key Vault Secrets User'`,
+R`[CLI] gitleaks detect --source .
+[GitHub] secret scanning / push protection włączone`);
+
+Q("APP-07","Aplikacje","Średni","Po co ograniczać liczbę żądań (rate limiting)?",
+["Rate limiting chroni przed brute-force haseł, credential stuffingiem i nadużyciem API.",
+ "Limity ustawia się per IP, per użytkownik lub per token, z odpowiedzią HTTP 429.",
+ "Dla logowania stosuje się dodatkowo blokadę konta, CAPTCHA lub MFA."],
+["Rate limiting służy głównie do przyspieszania odpowiedzi serwera.",
+ "Po przekroczeniu limitu serwer powinien zwrócić HTTP 200 z pustą treścią.",
+ "Rate limiting zastępuje MFA, więc przy logowaniu nie stosuje się dodatkowych zabezpieczeń."],
+R`[Linux – Nginx] limit_req_zone $binary_remote_addr zone=login:10m rate=5r/m;
+location /login { limit_req zone=login burst=5; }
+[Azure Front Door WAF] custom rule RateLimit 100 req/min`,
+R`[Test] Seria 50 żądań POST /login w 1 min z jednego IP
+# oczekiwane: HTTP 429`);
+
+/* ======================= USŁUGI OS ======================= */
+Q("SVC-01","Usługi OS","Podstawowy","Dlaczego wyłącza się zbędne usługi systemowe?",
+["Każda uruchomiona usługa to potencjalny wektor ataku i dodatkowy kod do łatania.",
+ "Wyłączenie nieużywanych usług zmniejsza liczbę otwartych portów i procesów uprzywilejowanych.",
+ "Inwentaryzację wykonuje się przed i po hardeningu."],
+["Wyłączanie usług zwiększa liczbę otwartych portów i procesów uprzywilejowanych.",
+ "Wszystkie domyślne usługi powinny pozostać włączone, bo producent je przetestował.",
+ "Inwentaryzację usług wykonuje się wyłącznie po incydencie bezpieczeństwa."],
+R`[Windows] Set-Service -Name Spooler -StartupType Disabled
+Stop-Service Spooler   # na DC i serwerach bez druku
+[Linux] systemctl disable --now cups avahi-daemon rpcbind`,
+R`[Windows] Get-Service | ? Status -eq Running
+[Linux] systemctl list-units --type=service --state=running
+ss -tulpn`);
+
+Q("SVC-02","Usługi OS","Podstawowy","Dlaczego usługa Print Spooler jest ryzykowna na serwerach?",
+["Print Spooler był źródłem krytycznych podatności, np. PrintNightmare (CVE-2021-34527) umożliwiającej zdalne wykonanie kodu jako SYSTEM.",
+ "Na kontrolerach domeny umożliwia też wymuszanie uwierzytelnienia (coercion).",
+ "Usługę wyłącza się wszędzie tam, gdzie nie jest potrzebny druk."],
+["PrintNightmare (CVE-2021-34527) pozwalał jedynie na odmowę usługi drukowania, bez wykonania kodu.",
+ "Print Spooler musi być włączony na kontrolerach domeny, bo jest wymagany do replikacji AD.",
+ "Podatność EternalBlue (MS17-010) dotyczyła usługi Print Spooler."],
+R`[Windows – GPO] Computer Config > Windows Settings > Security Settings > System Services > Print Spooler = Disabled
+[Windows – PowerShell] Stop-Service Spooler -Force
+Set-Service Spooler -StartupType Disabled`,
+R`[Windows] Get-Service Spooler
+Get-Service -ComputerName DC01 Spooler   # -> Stopped
+[Linux / Kali – Impacket] rpcdump.py`);
+
+Q("SVC-03","Usługi OS","Średni","Co to jest niecytowana ścieżka usługi (unquoted service path)?",
+["Jeśli ścieżka pliku usługi zawiera spacje i nie jest w cudzysłowie, Windows może uruchomić plik z wcześniejszego fragmentu ścieżki, np. C:\\Program.exe.",
+ "Lokalny użytkownik z prawem zapisu do katalogu może w ten sposób eskalować uprawnienia do SYSTEM.",
+ "Naprawa polega na ujęciu ImagePath w cudzysłów i poprawie ACL katalogów."],
+["Unquoted service path to sytuacja, gdy ścieżka usługi jest w cudzysłowie, co blokuje jej uruchomienie.",
+ "Wykorzystanie tej podatności wymaga uprawnień Domain Admina.",
+ "Naprawa polega na zmianie konta usługi na LocalSystem."],
+R`[Windows – rejestr] reg add "HKLM\SYSTEM\CurrentControlSet\Services\<Svc>" /v ImagePath /t REG_EXPAND_SZ /d "\"C:\Program Files\App\svc.exe\"" /f`,
+R`[Windows] Get-CimInstance Win32_Service | ? { $_.PathName -notmatch '^"' -and $_.PathName -match ' ' } | select Name,PathName`);
+
+Q("SVC-04","Usługi OS","Średni","Jak zabezpieczyć zaplanowane zadania i crony?",
+["Zadania uruchamiane z wysokimi uprawnieniami nie mogą wykonywać skryptów, które zwykły użytkownik może modyfikować.",
+ "Należy sprawdzić właściciela i uprawnienia do skryptów oraz katalogów.",
+ "Nowe zadania zaplanowane powinny być audytowane jako potencjalna persystencja atakującego."],
+["Zadania uruchamiane jako SYSTEM/root mogą bezpiecznie wykonywać skrypty, które zwykły użytkownik może edytować.",
+ "Uprawnienia do skryptów zadań nie mają znaczenia, ważna jest tylko nazwa zadania.",
+ "Tworzenia nowych zadań zaplanowanych nie audytuje się, bo atakujący z nich nie korzystają."],
+R`[Linux] chown root:root /etc/cron.d/*
+chmod 600 /etc/crontab
+chmod 700 /etc/cron.d
+[Windows – audyt] Audit Other Object Access Events = Success   (Event 4698 – utworzenie zadania)`,
+R`[Windows] Get-ScheduledTask | ? {$_.Principal.UserId -match 'SYSTEM'}
+icacls <skrypt>
+[Linux] ls -l /etc/cron*
+find / -perm -o+w -type f 2>/dev/null`);
+
+Q("SVC-05","Usługi OS","Średni","Co to jest konto usługi gMSA i dlaczego je stosujemy?",
+["Group Managed Service Account to konto AD, którego hasło (240 znaków) jest automatycznie rotowane przez DC co 30 dni.",
+ "Eliminuje to statyczne hasła kont usług, podatne na Kerberoasting.",
+ "Hasło mogą pobrać tylko wskazane serwery."],
+["gMSA to konto lokalne, którego hasło administrator musi ręcznie zmieniać co 30 dni.",
+ "Hasło gMSA ma 14 znaków i jest znane administratorowi domeny.",
+ "Hasło gMSA może pobrać każdy uwierzytelniony użytkownik domeny."],
+R`[Windows – AD, jednorazowo] Add-KdsRootKey -EffectiveImmediately
+[Windows – AD] New-ADServiceAccount gmsaSQL -DNSHostName gmsaSQL.contoso.local -PrincipalsAllowedToRetrieveManagedPassword 'SQL-Servers'
+[Windows – na serwerze] Install-ADServiceAccount gmsaSQL`,
+R`[Windows] Test-ADServiceAccount gmsaSQL   # -> True
+Get-ADUser -Filter {ServicePrincipalName -like '*'}   # konta z SPN i statycznym hasłem`);
+
+/* ======================= LINUX ======================= */
+Q("LNX-01","Linux","Podstawowy","Jak zabezpieczyć usługę SSH?",
+["Wyłącza się logowanie roota i uwierzytelnianie hasłem na rzecz kluczy (lub certyfikatów SSH).",
+ "Ogranicza się dostęp do wybranych grup i adresów źródłowych oraz włącza ochronę przed brute-force (fail2ban).",
+ "Należy używać tylko nowoczesnych algorytmów kryptograficznych."],
+["Zaleca się PermitRootLogin yes i uwierzytelnianie hasłem, bo klucze SSH łatwo ukraść.",
+ "fail2ban służy do szyfrowania sesji SSH.",
+ "Należy zostawić wszystkie algorytmy (również przestarzałe), aby zachować kompatybilność."],
+R`[Linux – /etc/ssh/sshd_config] PermitRootLogin no
+PasswordAuthentication no
+PubkeyAuthentication yes
+AllowGroups sshadmins
+MaxAuthTries 3
+X11Forwarding no
+[Linux] sshd -t && systemctl reload sshd
+apt install fail2ban`,
+R`[Linux] sshd -T | grep -E 'permitroot|passwordauth'
+ssh-audit <host>
+ssh root@host   # -> Permission denied`);
+
+Q("LNX-02","Linux","Średni","Czym są pliki SUID i dlaczego je audytujemy?",
+["Bit SUID powoduje, że program uruchamia się z uprawnieniami właściciela, często roota.",
+ "Niepotrzebny lub błędny plik SUID (np. find, vim, nmap) pozwala na eskalację uprawnień.",
+ "Lista SUID powinna być porównywana z wzorcem i minimalizowana."],
+["Bit SUID powoduje, że program uruchamia się z uprawnieniami użytkownika, który go wywołał.",
+ "Pliki SUID są zawsze bezpieczne, jeśli należą do roota.",
+ "Opcję nosuid stosuje się dla partycji / (root), a /tmp montuje się bez ograniczeń."],
+R`[Linux] chmod u-s /usr/bin/<zbędny_plik>
+[Linux – /etc/fstab] /tmp, /home z opcjami nosuid,nodev,noexec`,
+R`[Linux] find / -perm -4000 -type f 2>/dev/null
+# porównanie z GTFOBins i listą bazową`);
+
+Q("LNX-03","Linux","Podstawowy","Jak bezpiecznie konfigurować sudo?",
+["Sudo nadaje uprawnienia roota tylko do wskazanych poleceń, a nie całej powłoki.",
+ "Należy unikać NOPASSWD i wpisów pozwalających na edytory, interpretery lub wildcardy, które umożliwiają ucieczkę do powłoki.",
+ "Wszystkie wywołania sudo powinny być logowane."],
+["Najbezpieczniej nadać użytkownikom 'ALL=(ALL) NOPASSWD: ALL', aby nie przechowywać haseł.",
+ "Wpisy sudo pozwalające na vim, less czy python są bezpieczne, bo to nie są powłoki.",
+ "Logowanie wywołań sudo nie jest wymagane, bo sudo jest bezpieczne z definicji."],
+R`[Linux] visudo -f /etc/sudoers.d/web
+%webadm ALL=(root) /usr/bin/systemctl restart nginx
+[Linux – sudoers] Defaults logfile=/var/log/sudo.log
+Defaults use_pty`,
+R`[Linux] sudo -l -U <user>
+grep -r NOPASSWD /etc/sudoers /etc/sudoers.d/`);
+
+Q("LNX-04","Linux","Średni","Do czego służą SELinux i AppArmor?",
+["To mechanizmy Mandatory Access Control, które ograniczają, do czego proces ma dostęp, nawet jeśli działa jako root.",
+ "Przejęta usługa (np. serwer WWW) nie może wtedy czytać dowolnych plików ani otwierać dowolnych portów.",
+ "Częstym błędem jest wyłączanie SELinux zamiast poprawienia polityki."],
+["SELinux i AppArmor to mechanizmy Discretionary Access Control, które nie ograniczają roota.",
+ "Przy problemach z aplikacją zalecaną praktyką jest ustawienie SELINUX=disabled.",
+ "SELinux i AppArmor to firewalle sieciowe filtrujące ruch na porcie 443."],
+R`[Linux – RHEL /etc/selinux/config] SELINUX=enforcing
+[Linux – RHEL] setsebool -P httpd_can_network_connect off
+semanage port -a -t http_port_t -p tcp 8443
+[Linux – Ubuntu] aa-enforce /etc/apparmor.d/usr.sbin.nginx`,
+R`[Linux – RHEL] getenforce   # -> Enforcing
+sestatus
+ausearch -m avc -ts recent
+[Linux – Ubuntu] aa-status`);
+
+Q("LNX-05","Linux","Średni","Jak włączyć audyt zdarzeń w Linux?",
+["Demon auditd rejestruje zdarzenia jądra: zmiany plików krytycznych, użycie uprawnień i wywołania systemowe.",
+ "Reguły powinny obejmować m.in. /etc/passwd, /etc/shadow, /etc/sudoers i wywołania execve przez roota.",
+ "Logi audytu przekazuje się do SIEM."],
+["auditd służy do automatycznej instalacji poprawek bezpieczeństwa.",
+ "Reguły audytu powinny obejmować wyłącznie katalog /tmp.",
+ "Logi audytu należy przechowywać tylko lokalnie, bez przekazywania do SIEM."],
+R`[Linux – /etc/audit/rules.d/hardening.rules] -w /etc/shadow -p wa -k identity
+-w /etc/sudoers -p wa -k priv
+-a always,exit -F arch=b64 -S execve -F euid=0 -k rootcmd
+[Linux] augenrules --load
+systemctl enable --now auditd`,
+R`[Linux] auditctl -l
+touch /etc/sudoers
+ausearch -k priv`);
+
+Q("LNX-06","Linux","Podstawowy","Jakie uprawnienia powinny mieć pliki /etc/passwd i /etc/shadow?",
+["Plik /etc/passwd może być czytelny dla wszystkich (644), ale zapisywalny tylko przez roota.",
+ "Plik /etc/shadow zawiera hasze haseł i powinien mieć 640 (root:shadow) lub 000/600.",
+ "Zapisywalny /etc/passwd pozwala natychmiast dodać konto z UID 0."],
+["Plik /etc/shadow powinien mieć uprawnienia 644, aby wszyscy mogli weryfikować hasła.",
+ "Plik /etc/passwd powinien mieć uprawnienia 777, aby użytkownicy mogli zmieniać swoje dane.",
+ "/etc/shadow zawiera hasła zapisane otwartym tekstem."],
+R`[Linux] chown root:root /etc/passwd
+chmod 644 /etc/passwd
+chown root:shadow /etc/shadow
+chmod 640 /etc/shadow
+[Linux – /etc/login.defs] ENCRYPT_METHOD YESCRYPT   (lub SHA512)`,
+R`[Linux] stat -c '%a %U %G %n' /etc/passwd /etc/shadow
+awk -F: '$3==0' /etc/passwd   # tylko root`);
+
+Q("LNX-07","Linux","Podstawowy","Jak ograniczyć ruch sieciowy na hoście Linux?",
+["Lokalny firewall (nftables/firewalld/ufw) zezwala tylko na porty wymagane przez rolę serwera.",
+ "Dostęp administracyjny (SSH) ogranicza się do podsieci zarządzania.",
+ "Reguły muszą być trwałe po restarcie."],
+["Lokalny firewall otwiera wszystkie porty, a ograniczenia realizuje wyłącznie firewall brzegowy.",
+ "SSH powinien być dostępny ze wszystkich podsieci, w tym z Internetu.",
+ "Reguły firewalla powinny być tymczasowe i znikać po restarcie, aby uniknąć problemów."],
+R`[Linux – RHEL firewalld] firewall-cmd --set-default-zone=drop
+firewall-cmd --permanent --zone=drop --add-rich-rule='rule family=ipv4 source address=10.99.0.0/24 service name=ssh accept'
+firewall-cmd --permanent --add-service=https
+firewall-cmd --reload
+[Linux – Ubuntu ufw] ufw default deny incoming
+ufw allow from 10.99.0.0/24 to any port 22
+ufw enable`,
+R`[Linux] ss -tulpn
+firewall-cmd --list-all
+[Linux / Kali – z innej podsieci] nmap -sS -p- <host>`);
+
+/* ======================= WINDOWS ======================= */
+Q("WIN-01","Windows","Podstawowy","Czym jest Windows LAPS?",
+["LAPS automatycznie ustawia unikalne, losowe i rotowane hasło lokalnego administratora na każdym komputerze.",
+ "Zapobiega to ruchowi lateralnemu Pass-the-Hash przy identycznym haśle na wielu maszynach.",
+ "Hasło jest przechowywane w AD lub Entra ID z kontrolą dostępu do odczytu."],
+["LAPS ustawia jedno wspólne hasło lokalnego administratora na wszystkich komputerach w domenie.",
+ "LAPS przechowuje hasła w pliku tekstowym na udziale SYSVOL.",
+ "LAPS służy do rotacji hasła konta KRBTGT."],
+R`[Windows – AD] Update-LapsADSchema
+Set-LapsADComputerSelfPermission -Identity 'OU=Servers,DC=contoso,DC=local'
+[Windows – GPO / Intune] Backup Directory = Active Directory
+Password Age = 30
+Password Complexity = 4
+ADPasswordEncryptionEnabled = True`,
+R`[Windows] Get-LapsADPassword -Identity SRV01 -AsPlainText   # konto uprawnione
+# porównanie hashy lokalnego admina na 2 hostach = różne`);
+
+Q("WIN-02","Windows","Średni","Co chroni Credential Guard?",
+["Credential Guard izoluje sekrety LSASS (hasze NTLM, bilety Kerberos TGT) w środowisku wirtualizacji VBS.",
+ "Narzędzia typu Mimikatz nie mogą ich wtedy odczytać z pamięci.",
+ "Wymaga UEFI, Secure Boot i obsługi wirtualizacji sprzętowej."],
+["Credential Guard szyfruje cały dysk systemowy przy użyciu TPM.",
+ "Credential Guard działa na każdym sprzęcie, także z BIOS Legacy bez wirtualizacji.",
+ "Credential Guard przenosi hasze do pliku na dysku, skąd są bezpieczniejsze niż w pamięci."],
+R`[Windows – GPO] Computer Config > Admin Templates > System > Device Guard > Turn On Virtualization Based Security = Enabled
+Credential Guard = Enabled with UEFI lock
+[Intune] Endpoint security > Account protection > Credential Guard`,
+R`[Windows] Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard | select SecurityServicesRunning   # 1 = CG
+msinfo32`);
+
+Q("WIN-03","Windows","Średni","Do czego służą reguły ASR w Microsoft Defender?",
+["Attack Surface Reduction blokuje typowe zachowania malware, np. uruchamianie procesów potomnych przez Office lub kradzież poświadczeń z LSASS.",
+ "Reguły wdraża się najpierw w trybie Audit, potem Block.",
+ "Zdarzenia ASR analizuje się w Defender XDR."],
+["Reguły ASR wdraża się od razu w trybie Block na wszystkich urządzeniach, bez okresu audytu.",
+ "ASR to funkcja szyfrowania poczty w Microsoft 365.",
+ "Reguły ASR celowo zezwalają Office na tworzenie procesów potomnych, aby nie blokować makr."],
+R`[Windows – Block credential stealing from LSASS] Add-MpPreference -AttackSurfaceReductionRules_Ids 9e6c4e1f-7d60-472f-ba1a-a39ef669e4b2 -AttackSurfaceReductionRules_Actions Enabled
+[Windows – Office child process, audyt] Add-MpPreference -AttackSurfaceReductionRules_Ids d4f940ab-401b-4efc-aadc-ad5f3c50688a -AttackSurfaceReductionRules_Actions AuditMode`,
+R`[Windows] Get-MpPreference | select AttackSurfaceReductionRules_*
+[Defender XDR – KQL] DeviceEvents | where ActionType startswith 'Asr'`);
+
+Q("WIN-04","Windows","Średni","Dlaczego PowerShell wymaga logowania i ograniczeń?",
+["PowerShell jest często wykorzystywany przez atakujących (living off the land) do pobierania i uruchamiania kodu w pamięci.",
+ "Script Block Logging i Module Logging rejestrują faktycznie wykonany kod, także zaciemniony.",
+ "Constrained Language Mode z WDAC/AppLocker ogranicza możliwości dla zwykłych użytkowników."],
+["Script Block Logging rejestruje tylko nazwę skryptu, bez jego treści.",
+ "PowerShell 2.0 należy pozostawić, bo obsługuje lepsze logowanie niż nowsze wersje.",
+ "Constrained Language Mode zwiększa możliwości zwykłych użytkowników w PowerShell."],
+R`[Windows – GPO] Admin Templates > Windows Components > Windows PowerShell >
+  Turn on PowerShell Script Block Logging = Enabled
+  Turn on Module Logging = *
+  Turn on PowerShell Transcription = \\srv\transcripts$
+[Windows – usunięcie PS 2.0] Disable-WindowsOptionalFeature -Online -FeatureName MicrosoftWindowsPowerShellV2Root`,
+R`[Windows – Event Log] Microsoft-Windows-PowerShell/Operational, Event ID 4104
+[Windows] $ExecutionContext.SessionState.LanguageMode`);
+
+Q("WIN-05","Windows","Podstawowy","Jakie zasady audytu Windows należy włączyć?",
+["Należy włączyć Advanced Audit Policy dla logowania, zarządzania kontami, zmian grup, użycia uprawnień i tworzenia procesów.",
+ "Kluczowe zdarzenia to m.in. 4624/4625 (logowanie), 4672 (uprawnienia specjalne), 4720 (nowe konto), 4688 (nowy proces).",
+ "Rozmiar dziennika Security musi być na tyle duży, by nie nadpisywał się w ciągu godzin."],
+["Kluczowe zdarzenia to 4625 – udane logowanie oraz 4624 – nieudane logowanie.",
+ "Zdarzenie 4720 oznacza wyczyszczenie dziennika Security.",
+ "Dziennik Security powinien być mały (np. 1 MB), aby szybko się nadpisywał."],
+R`[Windows] auditpol /set /subcategory:"Logon" /success:enable /failure:enable
+auditpol /set /subcategory:"Process Creation" /success:enable
+[Windows – GPO] Include command line in process creation events = Enabled
+[Windows] wevtutil sl Security /ms:1073741824`,
+R`[Windows] auditpol /get /category:*
+Get-WinEvent -FilterHashtable @{LogName='Security';Id=4688} -MaxEvents 5`);
+
+Q("WIN-06","Windows","Zaawansowany","Czym jest kontrola aplikacji WDAC/AppLocker?",
+["To biała lista określająca, które pliki wykonywalne, skrypty i biblioteki mogą być uruchamiane.",
+ "Blokuje uruchamianie nieznanego malware z katalogów użytkownika, np. %TEMP% czy Downloads.",
+ "Wdrożenie zaczyna się od trybu audytu i polityki opartej na podpisach wydawców."],
+["WDAC/AppLocker to czarna lista blokująca tylko znane malware z bazy sygnatur.",
+ "Wdrożenie zaczyna się od trybu Enforce, bez wcześniejszego audytu.",
+ "AppLocker zawsze zezwala na uruchamianie plików z %TEMP% i Downloads, bo są to katalogi użytkownika."],
+R`[Windows – AppLocker GPO] Application Control Policies > Executable Rules > Create Default Rules
+usługa AppIDSvc = Automatic
+[Windows – WDAC] New-CIPolicy -Level Publisher -Fallback Hash -FilePath base.xml -UserPEs
+ConvertFrom-CIPolicy base.xml base.bin`,
+R`[Windows] Uruchomienie testowego .exe z %TEMP% -> blokada
+[Windows – Event Log] AppLocker/EXE and DLL (8003/8004)
+lub CodeIntegrity/Operational (3076/3077)`);
+
+/* ======================= AD ======================= */
+Q("AD-01","AD","Średni","Czym jest model warstwowy (Tiering) w Active Directory?",
+["Model dzieli zasoby na Tier 0 (DC, AD CS, Entra Connect), Tier 1 (serwery) i Tier 2 (stacje robocze).",
+ "Konto administracyjne z danej warstwy nie może logować się do niższej warstwy, aby jego poświadczenia nie zostały tam przechwycone.",
+ "Microsoft rozwija to dziś jako Enterprise Access Model."],
+["Tier 0 obejmuje stacje robocze, a Tier 2 kontrolery domeny.",
+ "Administrator Tier 0 powinien logować się do stacji roboczych tym samym kontem, aby pomagać użytkownikom.",
+ "Model warstwowy zakłada jedno konto administracyjne na osobę dla wszystkich warstw."],
+R`[AD – konta] Osobne konta: adm-t0-jan, adm-t1-jan, jan
+[Windows – GPO na Tier 1/2] 'Deny log on locally' i 'Deny log on through RDS' = grupa T0-Admins, Domain Admins
+[AD] Authentication Policy Silo dla kont Tier 0`,
+R`[Windows – Event Log] Event 4624 dla kont T0 na serwerach Tier 1/2 = brak
+[BloodHound] ścieżki do Domain Admins`);
+
+Q("AD-02","AD","Średni","Co to jest Kerberoasting i jak się przed nim bronić?",
+["Każdy użytkownik domeny może poprosić o bilet TGS dla konta z SPN i łamać go offline, aby odzyskać hasło konta usługi.",
+ "Obroną są gMSA lub hasła 25+ znaków dla kont usług oraz wymuszenie szyfrowania AES zamiast RC4.",
+ "Wykrywanie opiera się na nietypowej liczbie żądań TGS z RC4 (Event 4769, typ 0x17)."],
+["Kerberoasting wymaga uprawnień Domain Admina do żądania biletów TGS.",
+ "Obroną przed Kerberoastingiem jest wymuszenie szyfrowania RC4 zamiast AES.",
+ "Kerberoasting wykrywa się przez Event 4720 (utworzenie konta)."],
+R`[Windows – AD] Set-ADUser svcSQL -Replace @{'msDS-SupportedEncryptionTypes'=24}   # AES128+AES256
+[Windows – GPO] Network security: Configure encryption types allowed for Kerberos = AES128, AES256, Future
+[AD] Migracja do gMSA`,
+R`[Windows] Get-ADUser -Filter {ServicePrincipalName -like '*'} -Properties ServicePrincipalName,PasswordLastSet,msDS-SupportedEncryptionTypes
+[MDI / Sentinel – KQL] Event 4769 TicketEncryptionType=0x17`);
+
+Q("AD-03","AD","Średni","Czym jest AS-REP Roasting?",
+["Dotyczy kont z opcją 'Do not require Kerberos preauthentication', dla których każdy może pobrać fragment zaszyfrowany hasłem użytkownika.",
+ "Atakujący łamie go offline bez żadnych uprawnień.",
+ "Obrona polega na wyłączeniu tej flagi na wszystkich kontach i silnych hasłach."],
+["AS-REP Roasting dotyczy kont z flagą 'Account is sensitive and cannot be delegated'.",
+ "Atakujący musi mieć uprawnienia administratora domeny, aby przeprowadzić AS-REP Roasting.",
+ "Obrona polega na włączeniu opcji 'Do not require Kerberos preauthentication' na wszystkich kontach."],
+R`[Windows – AD] Get-ADUser -Filter {DoesNotRequirePreAuth -eq $true} | Set-ADAccountControl -DoesNotRequirePreAuth $false`,
+R`[Windows – AD] Get-ADUser -Filter {DoesNotRequirePreAuth -eq $true}   # -> wynik pusty`);
+
+Q("AD-04","AD","Zaawansowany","Dlaczego delegacja nieograniczona (unconstrained delegation) jest niebezpieczna?",
+["Serwer z delegacją nieograniczoną przechowuje w pamięci bilety TGT użytkowników, którzy się do niego łączą.",
+ "Po jego przejęciu atakujący może podszyć się pod dowolnego użytkownika, w tym Domain Admina.",
+ "Należy ją zastąpić delegacją ograniczoną lub RBCD, a konta uprzywilejowane oznaczyć jako 'sensitive'."],
+["Delegacja nieograniczona jest bezpieczna, bo serwer nie przechowuje żadnych biletów użytkowników.",
+ "Konta uprzywilejowane powinny mieć włączoną delegację nieograniczoną dla wygody.",
+ "Delegację nieograniczoną należy włączać na serwerach aplikacyjnych zamiast RBCD."],
+R`[Windows – AD] Set-ADComputer SRV01 -TrustedForDelegation $false
+Set-ADUser adm-t0-jan -AccountNotDelegated $true
+# + dodanie kont T0 do grupy Protected Users`,
+R`[Windows – AD] Get-ADComputer -Filter {TrustedForDelegation -eq $true}   # oczekiwane: tylko DC
+Get-ADUser -Filter {TrustedForDelegation -eq $true}`);
+
+Q("AD-05","AD","Podstawowy","Do czego służy grupa Protected Users?",
+["Członkowie grupy nie mogą używać NTLM, DES/RC4 ani delegacji, a ich TGT ważny jest tylko 4 godziny.",
+ "Poświadczenia nie są buforowane na stacjach, co utrudnia ich kradzież.",
+ "Należy dodawać do niej konta administracyjne, ale nie konta usług i komputerów."],
+["Członkowie Protected Users mogą używać NTLM i RC4, a ich TGT jest ważny 10 godzin.",
+ "Do Protected Users należy dodawać konta usług i komputerów.",
+ "Poświadczenia członków grupy są zawsze buforowane na stacjach, aby umożliwić logowanie offline."],
+R`[Windows – AD] Add-ADGroupMember -Identity 'Protected Users' -Members adm-t0-jan,adm-t1-jan`,
+R`[Windows – AD] Get-ADGroupMember 'Protected Users'
+# test logowania NTLM kontem -> odmowa (Event 4625 / Microsoft-Windows-Authentication)`);
+
+Q("AD-06","AD","Podstawowy","Jak kontrolować członkostwo w grupach uprzywilejowanych?",
+["Grupy Domain Admins, Enterprise Admins, Schema Admins, Administrators i operatorów kont powinny mieć minimalną liczbę członków.",
+ "Schema Admins i Enterprise Admins powinny być na co dzień puste.",
+ "Każda zmiana członkostwa generuje alert w SIEM (Event 4728/4732/4756)."],
+["Schema Admins i Enterprise Admins powinny na stałe zawierać wszystkich administratorów IT.",
+ "Zmiany członkostwa w grupach uprzywilejowanych nie wymagają monitorowania.",
+ "Zmianę członkostwa grupy rejestruje Event 4625."],
+R`[Windows – GPO] Restricted Groups / Group Policy Preferences dla grup lokalnych
+[Entra / AD – JIT] PIM for Groups lub PAM feature:
+Enable-ADOptionalFeature 'Privileged Access Management Feature' -Scope ForestOrConfigurationSet -Target contoso.local`,
+R`[Windows – AD] Get-ADGroupMember 'Domain Admins' -Recursive
+[Audyt AD] PingCastle / Purple Knight – raport
+[Sentinel – KQL] SecurityEvent | where EventID in (4728,4732,4756)`);
+
+Q("AD-07","AD","Zaawansowany","Czym jest konto KRBTGT i dlaczego resetuje się jego hasło?",
+["KRBTGT to konto, którego klucz szyfruje i podpisuje wszystkie bilety TGT w domenie.",
+ "Jego wyciek umożliwia atak Golden Ticket, czyli fałszowanie dowolnego biletu.",
+ "Hasło resetuje się dwukrotnie (z odstępem co najmniej czasu życia TGT) okresowo i zawsze po kompromitacji domeny."],
+["KRBTGT to konto wbudowanego administratora domeny używane do interaktywnego logowania na DC.",
+ "Wyciek klucza KRBTGT umożliwia jedynie atak Pass-the-Hash na stacje robocze.",
+ "Hasło KRBTGT resetuje się jednokrotnie, a drugi reset jest zbędny."],
+R`[Windows – skrypt Microsoft] New-KrbtgtKeys.ps1   # najpierw tryb symulacji -> reset
+# drugi reset po ≥10 h i pełnej replikacji`,
+R`[Windows – AD] Get-ADUser krbtgt -Properties PasswordLastSet
+repadmin /replsummary   # przed resetem`);
+
+Q("AD-08","AD","Zaawansowany","Jak testować bezpieczeństwo usług certyfikatów AD CS?",
+["Błędnie skonfigurowane szablony certyfikatów (ESC1–ESC8) pozwalają zwykłemu użytkownikowi uzyskać certyfikat Domain Admina.",
+ "Kluczowe ryzyka to flaga ENROLLEE_SUPPLIES_SUBJECT z EKU Client Authentication oraz Web Enrollment po HTTP (NTLM relay).",
+ "Serwery CA traktuje się jako Tier 0."],
+["Szablony certyfikatów AD CS nie mają wpływu na bezpieczeństwo domeny.",
+ "Flaga ENROLLEE_SUPPLIES_SUBJECT z EKU Client Authentication to bezpieczna konfiguracja domyślna.",
+ "Serwery CA traktuje się jako Tier 2, tak jak stacje robocze."],
+R`[AD CS – szablon] odznaczyć 'Supply in the request'
+włączyć 'CA certificate manager approval'
+ograniczyć Enroll do wybranych grup
+[Windows – IIS CertSrv] wymusić HTTPS + Extended Protection for Authentication, wyłączyć NTLM`,
+R`[Windows] certutil -v -template > templates.txt
+[Windows – PowerShell] Invoke-Locksmith   (Locksmith) lub PSPKIAudit
+[Linux / Kali – lab, za zgodą] certipy find -vulnerable`);
+
+/* ======================= DC ======================= */
+Q("DC-01","DC","Podstawowy","Jakie zasady obowiązują dla kontrolera domeny (DC)?",
+["DC jest serwerem jednofunkcyjnym Tier 0 — nie instaluje się na nim innych aplikacji, przeglądania WWW ani agentów niezwiązanych z bezpieczeństwem.",
+ "Administracja odbywa się wyłącznie z PAW/SAW przez dedykowane konta.",
+ "DC muszą być objęte Microsoft Defender for Identity i Defender for Endpoint."],
+["Na DC instaluje się dodatkowe role (np. serwer plików, WWW), aby oszczędzić licencje.",
+ "DC administruje się z dowolnej stacji roboczej zwykłym kontem użytkownika.",
+ "Na DC nie instaluje się Defender for Identity, ponieważ spowalnia replikację."],
+R`[Windows – GPO] Microsoft Security Baseline 'Domain Controller' (SCT) przez Default Domain Controllers Policy
+[Windows] Instalacja sensora MDI; zalecany Server Core`,
+R`[Windows] Get-WindowsFeature | ? Installed
+PolicyAnalyzer   # vs baseline DC
+[Defender XDR] status sensora MDI w portalu`);
+
+Q("DC-02","DC","Średni","Jakie porty muszą być dostępne na DC, a które blokujemy?",
+["Klientom potrzebne są m.in. DNS 53, Kerberos 88, RPC 135, LDAP 389, SMB 445, kpasswd 464, LDAPS 636, GC 3268/3269, NTP 123 i dynamiczne RPC 49152–65535.",
+ "Dostęp administracyjny (RDP 3389, WinRM 5985/5986) tylko z PAW/jump hostów.",
+ "Ruch wychodzący z DC do Internetu blokuje się."],
+["Kerberos działa na porcie 389, a LDAP na porcie 88.",
+ "RDP 3389 i WinRM 5985/5986 powinny być dostępne z całej sieci użytkowników.",
+ "DC powinien mieć nieograniczony dostęp wychodzący do Internetu."],
+R`[Windows – Firewall GPO na OU Domain Controllers] Inbound RDP/WinRM allow tylko z 10.99.0.0/24
+Outbound: block any to Internet (poza update/MDI)
+[Windows] netsh int ipv4 set dynamicport tcp start=49152 num=16384`,
+R`[Windows] netstat -ano | findstr LISTENING
+[Linux / Kali – z VLAN użytkowników i z VLAN PAW] nmap -sS -p 1-65535 <DC>   # porównanie`);
+
+Q("DC-03","DC","Średni","Co to jest LDAP signing i channel binding?",
+["LDAP signing wymusza integralność ruchu LDAP, a channel binding wiąże uwierzytelnienie z sesją TLS w LDAPS.",
+ "Razem blokują ataki NTLM relay na LDAP, które mogą prowadzić do przejęcia domeny.",
+ "Wdraża się je po audycie zdarzeń 2889 i 3039, aby wykryć niezgodnych klientów."],
+["LDAP signing szyfruje dysk z bazą NTDS.dit.",
+ "Wymuszenie wdraża się od razu, bez audytu, ignorując zdarzenia 2889 i 3039.",
+ "Channel binding dotyczy protokołu SMB, a nie LDAPS."],
+R`[Windows – GPO DC] Domain controller: LDAP server signing requirements = Require signing
+Domain controller: LDAP server channel binding token requirements = Always
+[Windows – rejestr, audyt] HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics '16 LDAP Interface Events' = 2`,
+R`[Windows] Get-WinEvent -LogName 'Directory Service' | ? Id -in 2887,2889,3039
+[Windows – ldp.exe] bind bez podpisu -> odrzucony`);
+
+Q("DC-04","DC","Zaawansowany","Jak chronić bazę NTDS.dit i kopie DC?",
+["NTDS.dit zawiera hasze haseł wszystkich kont domeny, więc jej kopia oznacza kompromitację całej domeny.",
+ "Dostęp do backupów DC, snapshotów VM i hypervisora musi mieć poziom Tier 0.",
+ "Backupy DC szyfruje się i przechowuje w izolacji."],
+["NTDS.dit zawiera tylko konfigurację DNS, więc jej wyciek nie jest groźny.",
+ "Backup DC może być dostępny dla administratorów Tier 2.",
+ "Grupy Backup Operators i Server Operators powinny zawierać jak najwięcej członków."],
+R`[Windows] BitLocker na wolumenach DC
+[Windows / Azure] Windows Server Backup / Azure Backup z szyfrowaniem i MUA
+[AD] ograniczenie 'Backup Operators' i 'Server Operators' do zera członków
+[Hyper-V] vTPM + Shielded VM`,
+R`[Windows – AD] Get-ADGroupMember 'Backup Operators'
+[MDI] alerty 'Suspected DCSync' i 'Suspicious VSS/ntdsutil'
+[Windows – Event Log] Event 4662 z GUID replikacji`);
+
+Q("DC-05","DC","Zaawansowany","Czym jest atak DCSync i jak go wykryć?",
+["DCSync podszywa się pod DC i za pomocą protokołu replikacji (DRSUAPI) pobiera hasze haseł, w tym KRBTGT.",
+ "Wymaga uprawnień 'Replicating Directory Changes All', które powinny mieć tylko DC i Entra Connect.",
+ "Wykrywa się go przez MDI lub Event 4662 z GUID replikacji z hosta niebędącego DC."],
+["DCSync to atak polegający na fizycznym skopiowaniu pliku NTDS.dit z dysku DC.",
+ "Uprawnienia 'Replicating Directory Changes All' powinni mieć wszyscy administratorzy helpdesku.",
+ "DCSync wykrywa się przez Event 4688 na dowolnym hoście, także na DC."],
+R`[AD – ACL obiektu domeny] usunięcie zbędnych uprawnień DS-Replication-Get-Changes(-All)   (1131f6aa-..., 1131f6ad-...)
+[Windows – audyt] Audit Directory Service Access = Success/Failure`,
+R`[Windows – AD] (Get-Acl 'AD:DC=contoso,DC=local').Access | ? {$_.ObjectType -match '1131f6a'} | select IdentityReference
+[MDI] alert 'Suspected DCSync attack'`);
+
+Q("DC-06","DC","Podstawowy","Dlaczego zsynchronizowany czas (NTP) jest ważny dla bezpieczeństwa domeny?",
+["Kerberos domyślnie odrzuca bilety przy różnicy czasu większej niż 5 minut, co powoduje awarie logowania.",
+ "Spójny czas jest też niezbędny do korelacji logów w SIEM podczas analizy incydentu.",
+ "PDC Emulator w domenie głównej synchronizuje się z wiarygodnym źródłem zewnętrznym, a pozostałe DC z hierarchią domeny."],
+["Kerberos domyślnie toleruje różnicę czasu do 60 minut.",
+ "Każdy DC powinien synchronizować czas z innym publicznym serwerem NTP w Internecie.",
+ "Czas nie ma znaczenia dla analizy incydentów, bo SIEM sam koryguje znaczniki czasu."],
+R`[Windows – na PDC] w32tm /config /manualpeerlist:"tempus1.gum.gov.pl,0x8 tempus2.gum.gov.pl,0x8" /syncfromflags:manual /reliable:yes /update
+Restart-Service w32time
+[Windows – pozostałe DC] w32tm /config /syncfromflags:domhier /update`,
+R`[Windows] w32tm /query /status
+w32tm /monitor
+w32tm /stripchart /computer:<PDC> /samples:5`);
+
+/* ======================= PROTOKOŁY ======================= */
+Q("PRT-01","Protokoły","Podstawowy","Dlaczego wyłącza się SMBv1?",
+["SMBv1 jest przestarzały, nie obsługuje szyfrowania i był wykorzystywany przez WannaCry/NotPetya (EternalBlue, MS17-010).",
+ "Nowoczesne systemy go nie potrzebują, a domyślnie nie jest już instalowany.",
+ "Dodatkowo wymusza się podpisywanie SMB, a dla danych wrażliwych szyfrowanie."],
+["SMBv1 obsługuje szyfrowanie AES-GCM i jest zalecany dla danych wrażliwych.",
+ "EternalBlue (MS17-010) wykorzystywał podatność w protokole RDP.",
+ "Podpisywanie SMB należy wyłączyć, ponieważ zwiększa podatność na relay."],
+R`[Windows] Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol
+Set-SmbServerConfiguration -EnableSMB1Protocol $false -RequireSecuritySignature $true -Confirm:$false
+Set-SmbShare -Name Finance -EncryptData $true`,
+R`[Windows] Get-SmbServerConfiguration | select EnableSMB1Protocol,RequireSecuritySignature,EncryptData
+[Linux / Kali] nmap -p445 --script smb-protocols,smb2-security-mode <host>`);
+
+Q("PRT-02","Protokoły","Podstawowy","Dlaczego NTLMv1 i LM należy wyłączyć?",
+["NTLMv1 i LM używają słabej kryptografii — hasze można złamać w krótkim czasie lub przekazać dalej (relay).",
+ "Należy wymusić 'NTLMv2 only, refuse LM & NTLM', a docelowo ograniczać NTLM na rzecz Kerberos.",
+ "Przed blokadą audytuje się użycie NTLM, aby nie zatrzymać starszych aplikacji."],
+["NTLMv1 i LM są bezpieczniejsze od Kerberos, ponieważ nie wymagają synchronizacji czasu.",
+ "Należy wymusić 'Send LM & NTLM responses', aby zachować zgodność.",
+ "Blokadę NTLM wdraża się natychmiast, bez wcześniejszego audytu."],
+R`[Windows – GPO] Network security: LAN Manager authentication level = Send NTLMv2 response only. Refuse LM & NTLM
+Network security: Do not store LAN Manager hash value on next password change = Enabled
+Restrict NTLM: Audit NTLM authentication in this domain = Enable all`,
+R`[Windows] Get-ItemProperty HKLM:\SYSTEM\CurrentControlSet\Control\Lsa -Name LmCompatibilityLevel   # = 5
+[Windows – Event Log] Event 4624 z 'Package Name (NTLM only): NTLM V1'`);
+
+Q("PRT-03","Protokoły","Średni","Jakie wersje TLS i szyfrów są dopuszczalne?",
+["Dopuszcza się TLS 1.2 i TLS 1.3, a SSL 2.0/3.0 oraz TLS 1.0/1.1 wyłącza się.",
+ "Zestawy szyfrów powinny zapewniać Forward Secrecy (ECDHE) i AEAD (AES-GCM, ChaCha20), bez RC4, 3DES i CBC tam, gdzie to możliwe.",
+ "Certyfikaty muszą mieć klucz RSA ≥ 2048 lub ECDSA P-256 oraz SHA-256."],
+["TLS 1.0 i 1.1 są dopuszczalne, a TLS 1.3 należy wyłączyć jako niestabilny.",
+ "Zalecane szyfry to RC4 i 3DES ze względu na wydajność.",
+ "Certyfikaty mogą mieć klucz RSA 1024 i podpis SHA-1."],
+R`[Windows – SCHANNEL rejestr] HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\TLS 1.0\Server -> Enabled=0, DisabledByDefault=1
+(analogicznie TLS 1.1) lub narzędzie IIS Crypto
+[Linux – Nginx] ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE+AESGCM:ECDHE+CHACHA20;
+ssl_prefer_server_ciphers on;`,
+R`[Linux] testssl.sh https://host:443
+nmap --script ssl-enum-ciphers -p 443 <host>
+openssl s_client -connect host:443 -tls1_1   # oczekiwany błąd`);
+
+Q("PRT-04","Protokoły","Średni","Dlaczego LLMNR i NetBIOS-NS są ryzykowne?",
+["Gdy DNS nie rozwiąże nazwy, Windows pyta sieć lokalną przez LLMNR/NBT-NS, a atakujący może odpowiedzieć jako fałszywy serwer.",
+ "Ofiara wysyła mu wtedy hasz NTLMv2 do złamania lub przekazania (relay).",
+ "Oba protokoły wyłącza się, gdy nie są potrzebne."],
+["LLMNR i NBT-NS to szyfrowane następniki DNS, odporne na fałszowanie odpowiedzi.",
+ "Fałszywa odpowiedź LLMNR pozwala atakującemu poznać jedynie adres MAC ofiary.",
+ "LLMNR i NBT-NS powinny być zawsze włączone w środowisku domenowym."],
+R`[Windows – GPO] Computer Config > Admin Templates > Network > DNS Client > Turn off multicast name resolution = Enabled
+[Windows – NetBIOS] Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled=True' | Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{TcpipNetbiosOptions=[uint32]2}
+(lub opcja DHCP 001 Microsoft: Disable NetBIOS)
+[Windows – mDNS rejestr] HKLM\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters EnableMDNS=0`,
+R`[Windows] Get-ItemProperty 'HKLM:\Software\Policies\Microsoft\Windows NT\DNSClient' EnableMulticast   # = 0
+[Lab – Wireshark] nasłuch UDP 5355/137 = brak zapytań`);
+
+Q("PRT-05","Protokoły","Podstawowy","Jak zabezpieczyć RDP?",
+["Wymaga się Network Level Authentication (NLA), szyfrowania TLS i ograniczenia dostępu do grup administracyjnych.",
+ "RDP nie może być wystawione do Internetu — używa się RD Gateway/Azure Bastion z MFA.",
+ "Restricted Admin lub Remote Credential Guard chroni poświadczenia przed pozostawieniem na serwerze docelowym."],
+["RDP można bezpiecznie wystawić do Internetu, jeśli włączy się NLA.",
+ "NLA należy wyłączyć, aby użytkownicy widzieli ekran logowania przed uwierzytelnieniem.",
+ "Restricted Admin powoduje pozostawienie pełnych poświadczeń na serwerze docelowym."],
+R`[Windows – GPO] Require user authentication for remote connections by using NLA = Enabled
+Security Layer = SSL
+Encryption level = High
+[Windows – Remote Credential Guard] Restrict delegation of credentials to remote servers = Require Remote Credential Guard
+mstsc /remoteGuard`,
+R`[Linux / Kali] nmap -p3389 --script rdp-enum-encryption <host>   # tylko CredSSP/NLA
+[Windows] Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' UserAuthentication   # = 1`);
+
+Q("PRT-06","Protokoły","Średni","Jak zabezpieczyć DNS?",
+["Transfery stref (AXFR) ogranicza się tylko do wskazanych serwerów pomocniczych, aby nie ujawniać mapy sieci.",
+ "Strefy AD powinny akceptować tylko bezpieczne aktualizacje dynamiczne, a DNSSEC chroni przed fałszowaniem rekordów.",
+ "Logowanie zapytań DNS pomaga wykrywać C2 i tunelowanie."],
+["Transfery stref (AXFR) powinny być dozwolone dla dowolnego hosta, aby ułatwić diagnostykę.",
+ "Strefy AD powinny akceptować niezabezpieczone aktualizacje dynamiczne.",
+ "DNSSEC szyfruje zapytania DNS, ukrywając je przed podsłuchem."],
+R`[Windows – DNS] Set-DnsServerPrimaryZone -Name contoso.local -SecureSecondaries TransferToSecureServers -SecondaryServers 10.20.0.11 -DynamicUpdate Secure
+Invoke-DnsServerZoneSign -ZoneName contoso.local -SignWithDefault
+[Windows – logowanie] Set-DnsServerDiagnostics -Queries $true -Answers $true -EnableLoggingToFile $true
+(lub log Microsoft-Windows-DNSServer/Analytical)`,
+R`[Linux] dig axfr contoso.local @<dns>   # oczekiwane: Transfer failed
+[Windows] Get-DnsServerZone | select ZoneName,DynamicUpdate,ZoneType`);
+
+Q("PRT-07","Protokoły","Podstawowy","Dlaczego SNMP v1/v2c jest niebezpieczny?",
+["SNMP v1/v2c przesyła community string otwartym tekstem, a domyślne wartości 'public'/'private' są powszechnie znane.",
+ "Pozwala to odczytać pełną konfigurację urządzenia, a z prawem zapisu nawet ją zmienić.",
+ "Należy stosować SNMPv3 z authPriv (SHA + AES) i ACL źródeł."],
+["SNMP v1/v2c szyfruje community string algorytmem AES.",
+ "Domyślne community 'public'/'private' są bezpieczne, bo są losowo generowane przy instalacji.",
+ "Zaleca się SNMPv3 w trybie noAuthNoPriv."],
+R`[Cisco] no snmp-server community public
+snmp-server group MON v3 priv read V-RO access 99
+snmp-server user nms MON v3 auth sha <P> priv aes 128 <P>
+access-list 99 permit 10.99.0.10
+[Linux – net-snmp] createUser nms SHA <P> AES <P>
+rouser nms priv`,
+R`[Linux / Kali] nmap -sU -p161 --script snmp-info <host>
+snmpwalk -v2c -c public <host>   # oczekiwane: timeout`);
+
+Q("PRT-08","Protokoły","Podstawowy","Dlaczego FTP, Telnet i HTTP zastępuje się protokołami szyfrowanymi?",
+["FTP, Telnet i HTTP przesyłają loginy, hasła i dane otwartym tekstem, które łatwo podsłuchać w sieci.",
+ "Zastępuje się je odpowiednio SFTP/FTPS, SSH i HTTPS z HSTS.",
+ "Testy obejmują wykrycie takich usług skanerem i przechwycenie ruchu w labie."],
+["FTP, Telnet i HTTP szyfrują dane, ale nie szyfrują loginów.",
+ "FTP zastępuje się protokołem TFTP, a Telnet protokołem rlogin.",
+ "Szyfrowanie nie jest potrzebne w sieci wewnętrznej, bo nie da się w niej podsłuchać ruchu."],
+R`[Linux] systemctl disable --now vsftpd telnet.socket
+[Windows] Uninstall-WindowsFeature Telnet-Client, Web-Ftp-Server
+[Linux – Nginx] server { listen 80; return 301 https://$host$request_uri; }`,
+R`[Linux / Kali] nmap -sV -p 21,23,80 <podsieć>
+[Wireshark – filtr] ftp || telnet || http.authorization`);
+
+</script>
+<script>
+const LS = 'pentest-nauka-v1';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) { store = {}; }
+store.cmd = store.cmd || {};      // id -> {ok:n, total:n} – najlepszy wynik wpisywania komend
+store.res = store.res || {};      // id -> {ok:bool, tries:n, good:n}
+store.opt = store.opt || {rand:false, show:false, level:'', status:'', areas:[]};
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(store)); } catch (e) {} };
+
+const AREAS = [...new Set(QUESTIONS.map(q => q.area))];
+let mode = 'quiz', list = [], pos = 0, cur = null; // cur = {q, opts, checked}
+
+/* ---------- pomocnicze ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function platClass(t) {
+  const s = t.toLowerCase();
+  if (/linux|kali|nginx|rhel|ubuntu|debian|systemd|suricata|sudoers|fstab|sshd|net-snmp|login\.defs|audit\/rules/.test(s)) return 'p-linux';
+  if (/cisco/.test(s)) return 'p-cisco';
+  if (/azure|sentinel|intune|entra|defender xdr|mdi|front door/.test(s)) return 'p-azure';
+  if (/c#|python|asp\.net|nagłówki|http|burp|zap|ci\/cd|docker|github|online|cli/.test(s)) return 'p-web';
+  if (/^ad|ad\b|ad cs|bloodhound/.test(s) && !/windows/.test(s)) return 'p-ad';
+  if (/windows|gpo|iis|hyper-v|powershell|rejestr/.test(s)) return 'p-win';
+  return 'p-other';
+}
+function parseBlocks(txt) {
+  const out = []; let b = null;
+  for (const line of txt.split('\n')) {
+    const m = line.match(/^\[([^\]]+)\]\s?(.*)$/);
+    if (m) { b = { tag: m[1], lines: m[2] ? [m[2]] : [] }; out.push(b); }
+    else if (b) b.lines.push(line);
+    else { b = { tag: 'Ogólne', lines: [line] }; out.push(b); }
+  }
+  return out;
+}
+function codeHtml(lines) {
+  return lines.map(l => {
+    const i = l.indexOf('   #'); // komentarz na końcu linii
+    if (l.trim().startsWith('#')) return `<span class="c">${esc(l)}</span>`;
+    if (i > -1) return esc(l.slice(0, i)) + `<span class="c">${esc(l.slice(i))}</span>`;
+    return esc(l);
+  }).join('\n');
+}
+function blocksHtml(txt, sec, hideFn) {
+  return parseBlocks(txt).map((b, bi) => {
+    const raw = b.lines.join('\n');
+    const bk = `${sec}-${bi}`;
+    return `<div class="blk ${hideFn && hideFn(bk) ? 'hidden' : ''}" data-bk="${bk}">
+      <div class="hd"><span class="plat ${platClass(b.tag)}">${esc(b.tag)}</span>
+      <button data-copy="${esc(raw).replace(/"/g,'&quot;')}">kopiuj</button></div>
+      <pre>${codeHtml(b.lines)}</pre></div>`;
+  }).join('');
+}
+
+/* ---------- wpisywanie komend ---------- */
+function stripComment(l) {
+  const t = l.trim();
+  if (!t || t.startsWith('#')) return '';
+  const i = t.indexOf('   #');
+  return (i > -1 ? t.slice(0, i) : t).trim();
+}
+function cmdLines(q) {
+  const out = [];
+  for (const sec of ['cfg', 'test'])
+    parseBlocks(q[sec]).forEach((b, bi) => b.lines.forEach((l, li) => {
+      const exp = stripComment(l);
+      if (exp) out.push({ key: `${sec}-${bi}-${li}`, sec, bk: `${sec}-${bi}`, tag: b.tag, exp });
+    }));
+  return out;
+}
+let TOTAL_LINES = 0;
+const normWs = s => s.replace(/\s+/g, ' ').trim();
+const lenTok = s => s.replace(/[’‘`]/g, "'").replace(/[“”"]/g, "'").replace(/[;,]+$/, '');
+function tokRe(e, lenient) {
+  if (lenient) e = lenTok(e);
+  const src = e.split(/(<[^>]+>)/).map(p => /^<[^>]+>$/.test(p) ? '\\S+' : p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
+  return new RegExp('^' + src + '$', lenient ? 'i' : '');
+}
+function tokEq(e, t, lenient) { return tokRe(e, lenient).test(lenient ? lenTok(t) : t); }
+function compareCmd(exp, val) {
+  const E = normWs(exp).split(' '), T = normWs(val).split(' ').filter(Boolean);
+  if (!T.length) return { st: '', fb: '' };
+  if (E.length === T.length && E.every((e, i) => tokEq(e, T[i], false)))
+    return { st: 'ok', fb: `<div class="good">Idealnie! ✔</div>` };
+  if (E.length === T.length && E.every((e, i) => tokEq(e, T[i], true)))
+    return { st: 'almost', fb: `<div class="almost">Poprawnie, tylko drobne różnice (wielkość liter / cudzysłowy / średniki). Wzór: <code>${esc(exp)}</code></div>` };
+  // LCS na słowach – które wpisane słowa pasują
+  const n = E.length, m = T.length, dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+    dp[i][j] = tokEq(E[i], T[j], true) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const parts = []; let i = 0, j = 0;
+  const gap = () => `<span class="tg-gap">___</span>`, extra = t => `<span class="tg-bad">${esc(t)}</span>`;
+  while (i < n && j < m) {
+    if (tokEq(E[i], T[j], true)) { parts.push(`<span class="tg-ok">${esc(T[j])}</span>`); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { parts.push(gap()); i++; }
+    else { parts.push(extra(T[j])); j++; }
+  }
+  while (i++ < n) parts.push(gap());
+  while (j < m) parts.push(extra(T[j++]));
+  const score = Math.round(2 * dp[0][0] / (n + m) * 100);
+  const diff = parts.join(' ');
+  return { st: 'bad', fb: `<div class="diff">${diff}</div><div class="mut">Zgodność ${score}% · <span class="tg-ok">zielone</span> = dobrze, <span class="tg-gap">___</span> = tu brakuje słowa, <s>przekreślone</s> = zbędne/błędne · kliknij <b>?</b> aby zobaczyć wzór</div>` };
+}
+const stIcon = st => ({ ok: '✅', almost: '🟡', bad: '❌' })[st] || '';
+function fbHtml(it, t) {
+  return (t.fb || '') + (t.hint ? `<div class="hint2">Wzór: <code>${esc(it.exp)}</code></div>` : '');
+}
+function typingHtml() {
+  let html = '', lastSec = '', lastBk = '';
+  for (const it of cur.items) {
+    if (it.sec !== lastSec) {
+      if (lastSec) html += '</div>';
+      html += `<div class="tsec"><div class="tsh">${it.sec === 'cfg' ? '⚙️ Konfiguracja' : '🔍 Test weryfikacyjny'}</div>`;
+      lastSec = it.sec; lastBk = '';
+    }
+    if (it.bk !== lastBk) { html += `<div class="tblk"><span class="plat ${platClass(it.tag)}">${esc(it.tag)}</span></div>`; lastBk = it.bk; }
+    const t = cur.typed[it.key] || {};
+    html += `<div class="tl ${t.st || ''}" data-key="${it.key}">
+      <div class="trow"><input class="cmd" data-key="${it.key}" value="${esc(t.val || '').replace(/"/g, '&quot;')}" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="wpisz linię (${it.exp.split(' ').length} słów) i naciśnij Enter">
+      <button class="hb" data-hint="${it.key}" title="Pokaż wzór tej linii">?</button><span class="st">${stIcon(t.st)}</span></div>
+      <div class="fb">${fbHtml(it, t)}</div></div>`;
+  }
+  if (lastSec) html += '</div>';
+  return html;
+}
+function paintLine(key) {
+  const el = document.querySelector(`.tl[data-key="${key}"]`); if (!el) return;
+  const it = cur.items.find(x => x.key === key), t = cur.typed[key] || {};
+  el.className = 'tl ' + (t.st || '');
+  el.querySelector('.st').textContent = stIcon(t.st);
+  el.querySelector('.fb').innerHTML = fbHtml(it, t);
+}
+function cmdStatText(id) {
+  const c = store.cmd[id];
+  return c ? `⌨️ komendy: ${c.ok}/${c.total}` : '';
+}
+function progText() {
+  const ok = cur.items.filter(it => ['ok', 'almost'].includes(cur.typed[it.key]?.st)).length;
+  const done = cur.items.filter(it => cur.typed[it.key]?.st).length;
+  return `teraz: ${ok}/${cur.items.length} poprawnie, sprawdzone ${done}/${cur.items.length}`;
+}
+function saveCmd() {
+  const ok = cur.items.filter(it => ['ok', 'almost'].includes(cur.typed[it.key]?.st)).length;
+  const prev = store.cmd[cur.q.id];
+  store.cmd[cur.q.id] = { ok: Math.max(ok, prev?.ok || 0), total: cur.items.length };
+  save();
+  const s = $('#cmdstat'); if (s) s.textContent = cmdStatText(cur.q.id);
+  const p = $('#tprog'); if (p) p.textContent = progText();
+  renderHeader();
+}
+function checkLine(key, moveNext) {
+  const inp = document.querySelector(`input.cmd[data-key="${key}"]`); if (!inp) return;
+  const it = cur.items.find(x => x.key === key);
+  const t = cur.typed[key] = cur.typed[key] || {};
+  t.val = inp.value;
+  Object.assign(t, compareCmd(it.exp, inp.value));
+  paintLine(key);
+  saveCmd();
+  if (moveNext) {
+    const all = [...document.querySelectorAll('input.cmd')];
+    const nx = all[all.indexOf(inp) + 1];
+    if (nx) nx.focus(); else inp.blur();
+  }
+}
+
+/* ---------- filtry ---------- */
+function buildList() {
+  const o = store.opt;
+  let l = QUESTIONS.filter(q => {
+    if (o.areas.length && !o.areas.includes(q.area)) return false;
+    if (o.level && q.level !== o.level) return false;
+    const r = store.res[q.id];
+    if (o.status === 'new' && r) return false;
+    if (o.status === 'bad' && !(r && !r.ok)) return false;
+    if (o.status === 'ok' && !(r && r.ok)) return false;
+    if (o.status === 'notok' && r && r.ok) return false;
+    return true;
+  });
+  if (o.rand) l = shuffle(l);
+  list = l;
+}
+function renderHeader() {
+  $('#areas').innerHTML = `<button class="chip ${store.opt.areas.length ? '' : 'on'}" data-area="">Wszystkie obszary</button>` +
+    AREAS.map(a => {
+      const n = QUESTIONS.filter(q => q.area === a).length;
+      const ok = QUESTIONS.filter(q => q.area === a && store.res[q.id]?.ok).length;
+      return `<button class="chip ${store.opt.areas.includes(a) ? 'on' : ''}" data-area="${a}">${a} <small>${ok}/${n}</small></button>`;
+    }).join('');
+  const tot = QUESTIONS.length;
+  const ok = QUESTIONS.filter(q => store.res[q.id]?.ok).length;
+  const bad = QUESTIONS.filter(q => store.res[q.id] && !store.res[q.id].ok).length;
+  if (!TOTAL_LINES) TOTAL_LINES = QUESTIONS.reduce((s, q) => s + cmdLines(q).length, 0);
+  const cOk = Object.values(store.cmd).reduce((s, c) => s + c.ok, 0);
+  $('#stats').textContent = `Teoria: ✅ ${ok}  ❌ ${bad}  ⏳ ${tot - ok - bad}  / ${tot}   ·   ⌨️ komendy: ${cOk}/${TOTAL_LINES} linii`;
+  $('#bar').innerHTML = `<i style="width:${ok/tot*100}%;background:var(--ok)"></i><i style="width:${bad/tot*100}%;background:var(--bad)"></i>`;
+  $('#fLevel').value = store.opt.level; $('#fStatus').value = store.opt.status;
+  $('#oRand').checked = store.opt.rand; $('#oShow').checked = store.opt.show;
+}
+
+/* ---------- quiz ---------- */
+function makeOptions(q) {
+  const nOk = Math.random() < 0.3 ? 2 : 3;
+  const nBad = Math.random() < 0.5 ? 2 : 3;
+  const ok = shuffle(q.ok).slice(0, nOk).map(t => ({ t, c: true }));
+  const bad = shuffle(q.bad).slice(0, nBad).map(t => ({ t, c: false }));
+  return shuffle([...ok, ...bad]);
+}
+function openQ(i) {
+  if (!list.length) { cur = null; return renderQuiz(); }
+  pos = (i + list.length) % list.length;
+  const q = list[pos];
+  cur = { q, opts: makeOptions(q), checked: false, typed: {}, rev: {}, items: cmdLines(q) };
+  renderQuiz();
+  window.scrollTo({ top: 0 });
+}
+function renderDots() {
+  return `<div class="dots">` + list.map((q, i) => {
+    const r = store.res[q.id];
+    return `<div class="dot ${r ? (r.ok ? 'ok' : 'bad') : ''} ${i === pos ? 'cur' : ''}" data-go="${i}" title="${esc(q.q)}">${q.id}</div>`;
+  }).join('') + `</div>`;
+}
+function renderQuiz() {
+  if (!cur) { $('#main').innerHTML = `<div class="empty">Brak pytań dla wybranych filtrów 🎉<br><br>Zmień filtr statusu/obszaru.</div>`; return; }
+  const { q, opts, checked } = cur;
+  const hideFn = store.opt.show ? null : bk => !cur.rev[bk];
+  const anyHidden = !store.opt.show && cur.items.some(it => !cur.rev[it.bk]);
+  const r = store.res[q.id];
+  let verdict = '';
+  if (checked) {
+    verdict = cur.good
+      ? `<div class="verdict ok">✅ Dobrze! Wszystkie zaznaczenia poprawne.</div>`
+      : `<div class="verdict bad">❌ Źle – zielone = poprawne, czerwone = błędnie zaznaczone, żółte = pominięte poprawne.</div>`;
+  }
+  $('#main').innerHTML = renderDots() + `
+  <div class="card">
+    <div class="meta"><span class="tag">${q.id}</span><span class="tag">${q.area}</span><span class="tag">${q.level}</span>
+      <span>${pos + 1} / ${list.length}</span>${r ? `<span>· prób: ${r.tries}, dobrze: ${r.good}</span>` : ''}<span id="cmdstat">${cmdStatText(q.id)}</span></div>
+    <div class="q">${esc(q.q)}</div>
+    <div class="hint">Zaznacz WSZYSTKIE poprawne stwierdzenia (poprawnych jest więcej niż jedno).</div>
+    <div id="opts">${opts.map((o, i) => {
+      let cls = '', why = '';
+      if (checked) {
+        if (o.c && o.sel) { cls = 'ok'; why = '✓ poprawne'; }
+        else if (o.c && !o.sel) { cls = 'miss'; why = '⚠ pominięte'; }
+        else if (!o.c && o.sel) { cls = 'bad'; why = '✗ fałsz'; }
+        else why = '<span style="color:var(--mut)">fałsz</span>';
+      }
+      return `<label class="opt ${cls}" data-i="${i}"><span class="k">${i + 1}</span>
+        <input type="checkbox" ${o.sel ? 'checked' : ''} ${checked ? 'disabled' : ''}><span>${esc(o.t)}</span><span class="why">${why}</span></label>`;
+    }).join('')}</div>
+    <div class="actions">
+      <button id="prev">← Poprzednie</button>
+      ${checked ? `<button class="pri" id="next">Następne →</button><button id="again">Jeszcze raz to pytanie</button>`
+                : `<button class="pri" id="check">Sprawdź (Enter)</button><button id="next">Pomiń →</button>`}
+    </div>
+    ${verdict}
+    ${checked ? `<div class="answer"><b>Pełna odpowiedź (3 zdania):</b><br>${q.ok.map(esc).join(' ')}</div>` : ''}
+    <h3>⌨️ Wpisz komendy z pamięci <button id="chkAll">Sprawdź wszystkie</button><button id="clrAll">Wyczyść</button></h3>
+    <div class="hint">Każda linia osobno · <code>Enter</code> sprawdza linię i przechodzi do następnej · placeholdery typu <code>&lt;host&gt;</code>, <code>&lt;P&gt;</code> możesz wpisać dosłownie lub podać dowolną wartość · <span id="tprog">${progText()}</span></div>
+    ${typingHtml()}
+    <h3>👁️ Podgląd – Konfiguracja <button id="rev">${anyHidden ? 'Odsłoń komendy (K)' : 'Ukryj komendy (K)'}</button></h3>
+    ${blocksHtml(q.cfg, 'cfg', hideFn)}
+    <h3>👁️ Podgląd – Test weryfikacyjny</h3>
+    ${blocksHtml(q.test, 'test', hideFn)}
+    <div class="kbd">Skróty (poza polem wpisywania): <code>1–6</code> zaznacz · <code>Enter</code> sprawdź / dalej · <code>←</code> <code>→</code> nawigacja · <code>K</code> pokaż/ukryj komendy · w polu: <code>Enter</code> sprawdź linię, <code>Esc</code> wyjdź z pola</div>
+  </div>`;
+}
+function check() {
+  if (!cur || cur.checked) return;
+  const good = cur.opts.every(o => !!o.sel === o.c);
+  cur.checked = true; cur.good = good;
+  const r = store.res[cur.q.id] || { tries: 0, good: 0 };
+  r.tries++; if (good) r.good++; r.ok = good;
+  store.res[cur.q.id] = r; save();
+  renderHeader(); renderQuiz();
+}
+function toggleOpt(i) {
+  if (!cur || cur.checked || !cur.opts[i]) return;
+  cur.opts[i].sel = !cur.opts[i].sel; renderQuiz();
+}
+function toggleReveal() {
+  const blks = document.querySelectorAll('.blk');
+  const anyHidden = [...blks].some(b => b.classList.contains('hidden'));
+  blks.forEach(b => { b.classList.toggle('hidden', !anyHidden); if (cur) cur.rev[b.dataset.bk] = anyHidden; });
+  const btn = $('#rev'); if (btn) btn.textContent = anyHidden ? 'Ukryj komendy (K)' : 'Odsłoń komendy (K)';
+}
+
+/* ---------- ściąga ---------- */
+function renderSheet() {
+  $('#main').innerHTML = list.length ? list.map(q => `
+    <div class="card cs">
+      <div class="meta"><span class="tag">${q.id}</span><span class="tag">${q.area}</span><span class="tag">${q.level}</span></div>
+      <div class="q">${esc(q.q)}</div>
+      <ol>${q.ok.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+      <div class="grid2"><div><h3 style="margin-top:4px">⚙️ Konfiguracja</h3>${blocksHtml(q.cfg, 'cfg', null)}</div>
+      <div><h3 style="margin-top:4px">🔍 Test</h3>${blocksHtml(q.test, 'test', null)}</div></div>
+    </div>`).join('') : `<div class="empty">Brak pytań dla wybranych filtrów.</div>`;
+}
+
+/* ---------- render / zdarzenia ---------- */
+function refresh(keepPos) {
+  const curId = cur?.q.id;
+  buildList(); renderHeader();
+  if (mode === 'sheet') return renderSheet();
+  let i = 0;
+  if (keepPos && curId) { const k = list.findIndex(q => q.id === curId); if (k > -1) i = k; }
+  openQ(i);
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  const cp = t.closest('[data-copy]');
+  if (cp) { navigator.clipboard.writeText(cp.dataset.copy); cp.textContent = 'skopiowano ✓'; setTimeout(() => cp.textContent = 'kopiuj', 1200); return; }
+  const hb = t.closest('.blk.hidden'); if (hb) { hb.classList.remove('hidden'); if (cur) cur.rev[hb.dataset.bk] = true; return; }
+  const hn = t.closest('[data-hint]');
+  if (hn) { const k = hn.dataset.hint; const tt = cur.typed[k] = cur.typed[k] || {}; tt.hint = !tt.hint; paintLine(k); return; }
+  const opt = t.closest('.opt'); if (opt) { e.preventDefault(); toggleOpt(+opt.dataset.i); return; }
+  const dot = t.closest('[data-go]'); if (dot) return openQ(+dot.dataset.go);
+  const ar = t.closest('[data-area]');
+  if (ar) {
+    const a = ar.dataset.area, s = store.opt.areas;
+    if (!a) store.opt.areas = [];
+    else store.opt.areas = s.includes(a) ? s.filter(x => x !== a) : [...s, a];
+    save(); return refresh();
+  }
+  switch (t.id) {
+    case 'check': return check();
+    case 'next': return openQ(pos + 1);
+    case 'prev': return openQ(pos - 1);
+    case 'again': return openQ(pos);
+    case 'rev': return toggleReveal();
+    case 'chkAll': return cur.items.forEach(it => { const v = document.querySelector(`input.cmd[data-key="${it.key}"]`)?.value; if (v && v.trim()) checkLine(it.key, false); });
+    case 'clrAll': cur.typed = {}; return renderQuiz();
+    case 'mQuiz': mode = 'quiz'; $('#mQuiz').classList.add('on'); $('#mSheet').classList.remove('on'); return refresh(true);
+    case 'mSheet': mode = 'sheet'; $('#mSheet').classList.add('on'); $('#mQuiz').classList.remove('on'); return refresh();
+    case 'reset': if (confirm('Wyczyścić cały postęp nauki?')) { store.res = {}; store.cmd = {}; save(); refresh(); } return;
+  }
+});
+$('#fLevel').onchange = e => { store.opt.level = e.target.value; save(); refresh(); };
+$('#fStatus').onchange = e => { store.opt.status = e.target.value; save(); refresh(); };
+$('#oRand').onchange = e => { store.opt.rand = e.target.checked; save(); refresh(); };
+$('#oShow').onchange = e => { store.opt.show = e.target.checked; save(); refresh(true); };
+
+document.addEventListener('input', e => {
+  if (e.target.matches && e.target.matches('input.cmd')) {
+    const k = e.target.dataset.key; (cur.typed[k] = cur.typed[k] || {}).val = e.target.value;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches && e.target.matches('input.cmd')) {
+    if (e.key === 'Enter') { e.preventDefault(); checkLine(e.target.dataset.key, true); }
+    else if (e.key === 'Escape') e.target.blur();
+    return;
+  }
+  if (e.key === 'Enter' && e.target.tagName === 'BUTTON') return;
+  if (mode !== 'quiz' || e.target.tagName === 'SELECT' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[1-9]$/.test(e.key)) toggleOpt(+e.key - 1);
+  else if (e.key === 'Enter') { e.preventDefault(); cur?.checked ? openQ(pos + 1) : check(); }
+  else if (e.key === 'ArrowRight') openQ(pos + 1);
+  else if (e.key === 'ArrowLeft') openQ(pos - 1);
+  else if (e.key.toLowerCase() === 'k') toggleReveal();
+});
+
+refresh();
+</script>
+</body>
+</html>
